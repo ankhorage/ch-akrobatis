@@ -39,7 +39,9 @@ const result = evaluatePose(humanoidRig, positioned);
 | `kinematics.ts` | Constraint application, forward kinematics, exact single-marker translation |
 | `ik.ts` | Multi-target constrained position IK with optional root translation |
 | `motion.ts` | Immutable motion matrix definitions, time sampling and contact evaluation |
-| `moves/headspin.ts` | Canonical reference motion |
+| `moves/headspin.ts` | Crown-supported reference motion |
+| `moves/1990.ts` | Palm-supported reference motion with animated leg channels |
+| `moves/index.ts` | Canonical reference clip catalogue |
 | `index.ts` | Public API |
 
 ## Inverse kinematics
@@ -75,7 +77,7 @@ const custom = defineMotion(humanoidRig, {
 const bent = evaluateMotion(humanoidRig, custom, 0.5);
 ```
 
-The reference Headspin has an asymmetric profile pose fitted to the original Akrobatis pictogram: a tilted torso, a counter-tilted neck that keeps the head vertical, an outward folded left leg, a nearly straight right leg and opposed arm bends. One 360° world-Y rotation per 1.2 seconds and a fixed crown contact at the origin drive the movement. IK translates its locked articulated pose to maintain that contact. Sampling is stateless; the same input time always produces the same world transforms. The graph and constraints are separate from motion data and rendering. Other rig definitions can use the same solver and matrix format with their own joint and marker identifiers.
+The reference Headspin has an asymmetric profile pose fitted to the original Akrobatis pictogram: a tilted torso, a counter-tilted neck that keeps the head vertical, an outward folded left leg, a nearly straight right leg and opposed arm bends. One 360° world-Y rotation per 1.2 seconds and a fixed crown contact at the origin drive the movement. IK translates its locked articulated pose to maintain that contact. The 1990 reference uses a straight right support arm, flat right palm fixed at the origin, one world-Y revolution per second and three interpolated leg channels. Both clips are available through the immutable `referenceMoves` catalogue, which the lab uses for move selection. Sampling is stateless; the same input time always produces the same world transforms. The graph and constraints are separate from motion data and rendering. Other rig definitions can use the same solver and matrix format with their own joint and marker identifiers.
 
 ## Validation and boundaries
 
@@ -90,6 +92,6 @@ The browser editor is an adapter under `lab/`, not part of the rig API. It proje
 
 - Select a joint and move a slider to insert or update its channel at the current playhead time. Previously unanimated channels inherit their base pose value in the other keyframes.
 - Edit matrix cells directly, insert/delete intermediate keyframes, and add/remove root translation/rotation tracks. Editing the terminal time also moves contact ends that were attached to that endpoint. The terminal keyframe can be inspected even when playback loops.
-- Load/save a move definition as JSON using the canonical matrix format. Changes are local to the editor until exported; the reference Headspin and homepage assets remain unchanged. Contact targets and other clip properties can be authored in the JSON definition.
+- Select a reference move, or load/save a move definition as JSON using the canonical matrix format. In-session drafts are retained when switching moves. Reset restores the selected reference (or the last imported custom definition). Changes are local to the editor until exported; reference clips and homepage assets remain unchanged. Contact targets and other clip properties can be authored in the JSON definition.
 
 From `rig/`: `npm ci`, `npm run typecheck`, `npm test`, `npm run build:site`. The build compiles the existing TypeScript with rewritten relative imports, copies the static homepage and public root assets unchanged, and writes `../dist/lab/index.html` plus modules and CSS. Serve `../dist` with any static HTTP server; Vercel uses the same build from the repository root. The editor is at `/lab/index.html`. It respects the system color scheme and starts paused in the front projection of the monochrome pictogram; joint highlighting appears in skeleton view. No runtime package is added to the core or lab.

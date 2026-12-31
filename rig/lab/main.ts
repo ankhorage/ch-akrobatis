@@ -1,4 +1,4 @@
-import { channels, defineMotion, headspin, humanoidRig } from '../src/index.ts';
+import { channels, defineMotion, headspin, humanoidRig, referenceMoves } from '../src/index.ts';
 import type { MotionClip, MotionDefinition, MotionChannel, Vec3 } from '../src/index.ts';
 import { addTrack, removeTrack, authoredAngle, channelLabel, definitionOf, deleteKeyframe, insertKeyframe, previewAt, setJointKeyframe, setMatrixCell } from './model.ts';
 import { RigViewport } from './viewport.ts';
@@ -13,6 +13,10 @@ function el<T extends HTMLElement>(id:string):T{
 const canvas=el<HTMLCanvasElement>('viewport'),viewport=new RigViewport(canvas);
 const play=el<HTMLButtonElement>('play'),scrub=el<HTMLInputElement>('scrub'),speed=el<HTMLSelectElement>('speed');
 const selectJoint=el<HTMLSelectElement>('joint'),jointFields=el('joint-fields');
+const moveSelect=el<HTMLSelectElement>('move-select');
+const referenceIds=new Set(referenceMoves.map(move=>move.id));
+const baselines=new Map(referenceMoves.map(move=>[move.id,move]));
+const drafts=new Map(baselines);
 const yaw=el<HTMLInputElement>('yaw'),pitch=el<HTMLInputElement>('pitch');
 const contacts=el<HTMLInputElement>('contacts'),loop=el<HTMLInputElement>('loop');
 const matrix=el<HTMLTableElement>('matrix'),message=el('message');
@@ -25,6 +29,7 @@ let camera:Camera={yaw:0,pitch:0},raf=0,lastStamp=0;
 let controls:{name:string;input:HTMLInputElement;value:HTMLOutputElement}[]=[];
 let matrixRows:HTMLTableRowElement[]=[];
 const timeLabel=(t:number)=>t.toFixed(3);
+const moveTitle=(id:string)=>id.charAt(0).toUpperCase()+id.slice(1);
 const degree=(n:number)=>Number(n.toFixed(1))+'°';
 const error=(err:unknown)=>{message.textContent=err instanceof Error?err.message:String(err);};
 const pause=()=>{
@@ -98,7 +103,7 @@ function render(){
 }
 
 function buildMatrix(){
-  el('move-title').textContent=clip.id==='headspin'?'Headspin':clip.id;
+  el('move-title').textContent=moveTitle(clip.id);
   loop.checked=clip.loop;
   el('matrix-info').textContent=clip.matrix.length+' Keyframes · '+clip.channels.length+' Kanäle · '+timeLabel(clip.duration)+' s';
   matrix.replaceChildren();matrixRows=[];
@@ -234,8 +239,24 @@ loop.onchange=()=>{
   pause();
   try{clip=defineMotion(rig,{...definitionOf(clip),loop:loop.checked});message.textContent='';buildMatrix();render();}catch(err){error(err);loop.checked=clip.loop;}
 };
+function buildMoveSelector(){
+  moveSelect.replaceChildren();
+  for(const id of drafts.keys()){
+    const option=document.createElement('option');option.value=id;option.textContent=moveTitle(id);moveSelect.append(option);
+  }
+  moveSelect.value=clip.id;
+}
+function openMove(next:MotionClip){
+  pause();drafts.set(clip.id,clip);clip=next;drafts.set(next.id,next);
+  time=0;message.textContent='';buildMoveSelector();buildJointFields();buildMatrix();render();
+}
+moveSelect.onchange=()=>{
+  const next=drafts.get(moveSelect.value);
+  if(next)openMove(next);
+};
 el('reset').onclick=()=>{
-  pause();clip=headspin;time=0;message.textContent='';buildJointFields();buildMatrix();render();
+  const original=baselines.get(clip.id);
+  if(original)openMove(original);
 };
 const file=el<HTMLInputElement>('file');
 el('load').onclick=()=>file.click();
@@ -247,7 +268,8 @@ file.onchange=async()=>{
     const data:MotionDefinition=JSON.parse(await picked.text());
     if(!data||typeof data.id!=='string'||!Array.isArray(data.channels)||!Array.isArray(data.matrix))throw new Error('Die Datei enthält keine gültige Move-Definition.');
     const next=defineMotion(rig,data);
-    clip=next;time=0;message.textContent='';buildJointFields();buildMatrix();render();
+    if(!referenceIds.has(next.id))baselines.set(next.id,next);
+    openMove(next);
   }catch(err){error(err);}
 };
 el('save').onclick=()=>{
@@ -257,4 +279,4 @@ el('save').onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 
-buildJointFields();buildMatrix();render();
+buildMoveSelector();buildJointFields();buildMatrix();render();
