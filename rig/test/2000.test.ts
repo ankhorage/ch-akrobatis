@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisAngle, evaluateMotion, humanoidRig, length, rotate, sub, Y, Z, ZERO } from '../src/index.ts';
+import { axisAngle, evaluateMotion, humanoidRig, length, rotate, scale, sub, Y, Z, ZERO } from '../src/index.ts';
 import { twoThousand } from '../src/moves/2000.ts';
 import type { Vec3 } from '../src/index.ts';
 
 const near=(a:Vec3,b:Vec3,tolerance=1e-8)=>assert.ok(length(sub(a,b))<tolerance,JSON.stringify({a,b}));
 
-test('2000 keeps both stacked palms on the common spin axis with extended support arms',()=>{
+test('2000 keeps both stacked palms on the common spin axis with the compact reference support and centered body',()=>{
   const initial=evaluateMotion(humanoidRig,twoThousand,0).result;
   for(let i=0;i<=64;i++){
     const t=twoThousand.duration*i/64;
@@ -18,12 +18,15 @@ test('2000 keeps both stacked palms on the common spin axis with extended suppor
     near(pose.markers.palmL,[0,.05,0]);
     for(const side of ['L','R']){
       near(rotate(pose.joints['hand'+side].rotation,Z),[0,-1,0]);
-      assert.ok(pose.pose.joints['elbow'+side].flexion<15);
+      assert.ok(pose.pose.joints['elbow'+side].flexion>15&&pose.pose.joints['elbow'+side].flexion<40);
       assert.ok(pose.markers['fingertips'+side][1]>.02);
       assert.ok(pose.joints['ankle'+side].position[1]>pose.joints.pelvis.position[1]+.15);
     }
     assert.ok(pose.markers.crown[1]>.25);
-    assert.ok(pose.joints.pelvis.position[1]>.9);
+    assert.ok(pose.joints.pelvis.position[1]>.95);
+    assert.ok(Math.hypot(pose.joints.pelvis.position[0],pose.joints.pelvis.position[2])<.08);
+    assert.ok(Math.hypot(pose.joints.head.position[0],pose.joints.head.position[2])<.16);
+    assert.ok(rotate(pose.pose.root.rotation,Y)[1]<-Math.cos(10*Math.PI/180));
     assert.equal(pose.adjustments.length,0);
     const yaw=axisAngle(Y,360*i/64);
     for(const id of ['pelvis','thorax','head','shoulderR','elbowR','wristR','shoulderL','elbowL','wristL']){
@@ -36,13 +39,25 @@ test('2000 keeps both stacked palms on the common spin axis with extended suppor
   }
 });
 
-test('2000 alternates leg extensions, gathers them and closes its loop without a jump',()=>{
-  const closed=evaluateMotion(humanoidRig,twoThousand,0).result;
-  const right=evaluateMotion(humanoidRig,twoThousand,.3).result;
-  const left=evaluateMotion(humanoidRig,twoThousand,.9).result;
-  assert.ok(right.pose.joints.hipR.abduction>45&&right.pose.joints.hipL.abduction<10);
-  assert.ok(left.pose.joints.hipL.abduction>45&&left.pose.joints.hipR.abduction<10);
-  assert.ok(length(sub(right.joints.ankleL.position,right.joints.ankleR.position))>length(sub(closed.joints.ankleL.position,closed.joints.ankleR.position))+.4);
-  const end=evaluateMotion(humanoidRig,twoThousand,twoThousand.duration-1e-8).result;
-  for(const j of humanoidRig.joints)near(closed.joints[j.id].position,end.joints[j.id].position,1e-6);
+test('2000 matches the gathered-leg coasting turn and joins the repeat without a velocity jump',()=>{
+  assert.equal(twoThousand.duration,.55);
+  assert.equal(twoThousand.matrix.at(-1)![1]-twoThousand.matrix[0][1],360);
+  const frames=Array.from({length:97},(_,i)=>evaluateMotion(humanoidRig,twoThousand,twoThousand.duration*i/96).result);
+  for(const pose of frames){
+    const separation=length(sub(pose.joints.ankleL.position,pose.joints.ankleR.position));
+    assert.ok(separation>.065&&separation<.16,JSON.stringify({separation}));
+    assert.ok(pose.pose.joints.kneeL.flexion<28&&pose.pose.joints.kneeR.flexion<28);
+  }
+  for(const side of ['L','R']){
+    const bends=frames.map(p=>p.pose.joints['knee'+side].flexion);
+    assert.ok(Math.max(...bends)-Math.min(...bends)>12);
+  }
+  const h=.0005,at=frames[0],before=evaluateMotion(humanoidRig,twoThousand,-h).result,after=evaluateMotion(humanoidRig,twoThousand,h).result;
+  for(const joint of humanoidRig.joints){
+    const id=joint.id;
+    near(at.joints[id].position,before.joints[id].position,.015);
+    const incoming=scale(sub(at.joints[id].position,before.joints[id].position),1/h);
+    const outgoing=scale(sub(after.joints[id].position,at.joints[id].position),1/h);
+    assert.ok(length(sub(incoming,outgoing))<.15,JSON.stringify({id,incoming,outgoing}));
+  }
 });
