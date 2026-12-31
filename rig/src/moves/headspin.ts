@@ -2,28 +2,71 @@ import { humanoidRig } from '../humanoid.ts';
 import { axisAngle, Y, Z } from '../math.ts';
 import { defineMotion } from '../motion.ts';
 
-/** Reference Headspin: inverted vertical trunk, wide bent-knee straddle
- * and lifted bent arms, as in the supplied spinning reference.
- * The crown remains the exact pivot and the head is upright on its axis. */
+/** Coast from the supplied headspin.mov "Result" segment (17.56-18.18 s).
+ * Frames 83..93 at 16 fps show one turn, after the hand-assisted entry:
+ * front -> left profile -> back -> right profile -> front. Both knees
+ * remain open and bent; the legs and lateral arms make small balance
+ * corrections. The single camera does not resolve all depths, so joint
+ * angles are estimates fitted to the visible poses on the existing rig.
+ *
+ * [seconds, unwrapped yaw, lumbar flex & bend,
+ *   left/right hip flex, spread, twist & knee bend,
+ *   left/right shoulder flex, spread, twist & elbow bend].
+ * The terminal pose closes the cycle; adjacent seam rows match the
+ * incoming/outgoing slopes so the spin does not hitch between loops.
+ */
+const headspinKeys=[
+  [0,      0, 10,  0, [62,50,-23,82], [56,51,-34,96], [ 4,100,-12,26], [-4, 99,-12,34]], // front
+  [.0625,-36, 11,  1, [63,50,-22,80], [57,51,-33,95], [ 5,101,-11,28], [-3,100,-11,33]],
+  [.125, -70, 12,  3, [65,48,-20,76], [60,49,-31,91], [10,103, -8,37], [-1,101,-10,28]], // left profile
+  [.1875,-108,13,  4, [63,49,-22,79], [64,48,-27,86], [14,104, -7,43], [ 3, 99,-12,25]],
+  [.25, -144, 12,  3, [60,51,-27,89], [66,47,-22,80], [ 8,102,-10,35], [ 7,100,-10,30]],
+  [.3125,-180,10,  1, [57,52,-34,95], [65,48,-23,81], [ 2, 99,-14,30], [ 9,102, -8,36]], // back
+  [.375,-216,  8, -2, [57,51,-35,96], [63,49,-26,85], [-4, 98,-15,27], [12,103, -7,42]],
+  [.4375,-252, 7, -4, [59,50,-32,91], [62,49,-29,89], [-6, 98,-14,24], [10,103, -8,42]], // right profile
+  [.5,  -288,  8, -3, [60,49,-29,87], [58,51,-34,94], [ 0, 99,-13,23], [ 2,100,-12,38]],
+  [.5625,-324, 9, -1, [61,50,-24,84], [55,51,-35,97], [ 3, 99,-13,24], [-5, 98,-13,35]],
+  [.625,-360, 10,  0, [62,50,-23,82], [56,51,-34,96], [ 4,100,-12,26], [-4, 99,-12,34]], // front again
+] as const;
 export const headspin=defineMotion(humanoidRig,{
   id:'headspin',
   loop:true,
   basePose:{
     root:{rotation:axisAngle(Z,180)},
     joints:{
-      shoulderL:{flexion:35,abduction:85,axialRotation:-22},
-      shoulderR:{flexion:35,abduction:85,axialRotation:-22},
-      elbowL:{flexion:85},elbowR:{flexion:85},
-      forearmL:{pronation:12},forearmR:{pronation:12},
-      wristL:{flexion:10},wristR:{flexion:10},
-      hipL:{flexion:52,abduction:46},hipR:{flexion:52,abduction:46},
-      kneeL:{flexion:88},kneeR:{flexion:88},
-      ankleL:{dorsiflexion:-22},ankleR:{dorsiflexion:-22},
+      forearmL:{pronation:10},forearmR:{pronation:10},
+      wristL:{flexion:8},wristR:{flexion:8},
+      ankleL:{dorsiflexion:-14},ankleR:{dorsiflexion:-14},
     }
   },
-  channels:[{kind:'rootRotation',axis:Y,space:'world'}],
-  matrix:[[0,0],[.56,360]],
-  contacts:[{marker:'crown',target:[0,0,0],from:0,to:.56}],
+  channels:[
+    {kind:'rootRotation',axis:Y,space:'world'},
+    {kind:'joint',joint:'lumbar',channel:'flexion'},
+    {kind:'joint',joint:'lumbar',channel:'sideBend'},
+    {kind:'joint',joint:'neck',channel:'flexion'},
+    {kind:'joint',joint:'neck',channel:'sideBend'},
+    {kind:'joint',joint:'hipL',channel:'flexion'},
+    {kind:'joint',joint:'hipL',channel:'abduction'},
+    {kind:'joint',joint:'hipL',channel:'axialRotation'},
+    {kind:'joint',joint:'kneeL',channel:'flexion'},
+    {kind:'joint',joint:'hipR',channel:'flexion'},
+    {kind:'joint',joint:'hipR',channel:'abduction'},
+    {kind:'joint',joint:'hipR',channel:'axialRotation'},
+    {kind:'joint',joint:'kneeR',channel:'flexion'},
+    {kind:'joint',joint:'shoulderL',channel:'flexion'},
+    {kind:'joint',joint:'shoulderL',channel:'abduction'},
+    {kind:'joint',joint:'shoulderL',channel:'axialRotation'},
+    {kind:'joint',joint:'elbowL',channel:'flexion'},
+    {kind:'joint',joint:'shoulderR',channel:'flexion'},
+    {kind:'joint',joint:'shoulderR',channel:'abduction'},
+    {kind:'joint',joint:'shoulderR',channel:'axialRotation'},
+    {kind:'joint',joint:'elbowR',channel:'flexion'},
+  ],
+  // Counteract lumbar balance corrections at the neck, keeping the head
+  // axis vertical as the planted crown carries the entire turning figure.
+  matrix:headspinKeys.map(([t,yaw,flex,bend,legL,legR,armL,armR])=>
+    [t,yaw,flex,bend,-flex,-bend,...legL,...legR,...armL,...armR]),
+  contacts:[{marker:'crown',target:[0,0,0],from:0,to:.625}],
   contactIK:{joints:[],allowRootTranslation:true},
 });
 
