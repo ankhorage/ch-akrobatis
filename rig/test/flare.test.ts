@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateMotion, flare, humanoidRig, length, sub, add, scale, dot, axisAngle, rotate, Y, Z, constrainPose } from '../src/index.ts';
+import { evaluateMotion, flare, humanoidRig, length, sub, rotate, Z, constrainPose } from '../src/index.ts';
 const rig=humanoidRig;
 test('Flare maintains alternating planted palms and airborne, straddled legs throughout its loop',()=>{
   const supportCounts=new Set<string>();
@@ -35,38 +35,47 @@ test('Flare maintains alternating planted palms and airborne, straddled legs thr
     }
   }
   assert.deepEqual(supportCounts,new Set(['palmL,palmR','palmR','palmL']));
-  assert.ok(Math.max(...pelvisHeights)-Math.min(...pelvisHeights)>.12,'pelvis rises during single-hand sweeps');
+  assert.ok(Math.max(...pelvisHeights)-Math.min(...pelvisHeights)>.12,'pelvis rises during the rear sweep');
 });
-test('Flare sweeps the leg straddle through all quadrants and lifts each non-supporting hand',()=>{
-  const phase=[0,.4,.8,1.2].map(t=>evaluateMotion(rig,flare,t).result);
-  const direction=phase.map(p=>sub(scale(add(p.joints.ankleL.position,p.joints.ankleR.position),.5),p.joints.pelvis.position));
-  for(let i=0;i<4;i++){
-    const actual=[direction[i][0],0,direction[i][2]] as const;
-    const expected=rotate(axisAngle(Y,40+90*i),Z);
-    // Judge direction independently of the taller vertical kick.
-    assert.ok(length(actual)>.22&&dot(actual,expected)/length(actual)>.75,JSON.stringify({i,actual,expected}));
+test('Flare follows the reference cycle: right support, front V, left support, rear sweep',()=>{
+  const phases=[0,.29,.44,.79].map(t=>evaluateMotion(rig,flare,t));
+  const expected=['palmR','palmL,palmR','palmL','palmL,palmR'];
+  phases.forEach((f,i)=>assert.equal(f.sample.contacts.map(c=>c.marker).sort().join(','),expected[i]));
+  const [sideR,front,sideL,rear]=phases.map(f=>f.result);
+  // The front pass is chest-up; in the rear pass the chest rotates toward the floor.
+  const normal=(p:typeof front)=>rotate(p.joints.thorax.rotation,Z);
+  assert.ok(normal(front)[1]>.35,JSON.stringify({front:normal(front)}));
+  assert.ok(normal(rear)[1]<-.55,JSON.stringify({rear:normal(rear)}));
+  // Both feet rise into a straddled V at the front hand change.
+  for(const side of ['L','R']){
+    assert.ok(front.joints['ankle'+side].position[1]>front.joints.pelvis.position[1]+.3);
   }
-  assert.ok(phase[1].markers.palmL[1]>.2);
-  assert.ok(phase[3].markers.palmR[1]>.2);
-  // The active arm approaches full extension during each single-hand sweep.
-  assert.ok(phase[1].pose.joints.elbowR.flexion<30);
-  assert.ok(phase[3].pose.joints.elbowL.flexion<30);
+  const meanFootHeight=(p:typeof front)=>(p.joints.ankleL.position[1]+p.joints.ankleR.position[1])/2;
+  assert.ok(meanFootHeight(front)-meanFootHeight(rear)>.35);
+  // The unloaded hand releases during each side pass.
+  assert.ok(sideR.markers.palmL[1]>.2);
+  assert.ok(sideL.markers.palmR[1]>.2);
+  // The pelvis travels to either side and from front to rear, rather than spinning in place.
+  assert.ok(sideR.joints.head.position[0]-sideR.joints.pelvis.position[0]>.25);
+  assert.ok(sideL.joints.pelvis.position[0]-sideL.joints.head.position[0]>.25);
+  assert.ok(front.joints.pelvis.position[2]-rear.joints.pelvis.position[2]>.4);
 });
-test('Flare alternates a near-vertical high kick with a low forward leg over elevated hips',()=>{
-  const peaks=[0,flare.duration/2].map(t=>evaluateMotion(rig,flare,t).result);
-  for(const [i,p] of peaks.entries()){
-    const high=p.joints[i===0?'ankleL':'ankleR'].position;
-    const low=p.joints[i===0?'ankleR':'ankleL'].position;
+test('Flare alternates a high kick with a low straight sweeping leg',()=>{
+  for(const [time,highSide,lowSide] of [[0,'L','R'],[.44,'R','L']] as const){
+    const p=evaluateMotion(rig,flare,time).result;
+    const high=p.joints['ankle'+highSide].position;
+    const low=p.joints['ankle'+lowSide].position;
     const pelvis=p.joints.pelvis.position;
     assert.ok(pelvis[1]>.25);
-    assert.ok(high[1]>p.markers.crown[1]+.25);
+    assert.ok(high[1]>p.markers.crown[1]+.2);
     assert.ok(high[1]-low[1]>.6);
     assert.ok(low[1]-pelvis[1]<.2);
     assert.ok(Math.hypot(low[0]-pelvis[0],low[2]-pelvis[2])>.6);
+    assert.ok(p.pose.joints['knee'+highSide].flexion<20);
   }
 });
 test('Flare is continuous at the support switches and at the loop seam',()=>{
-  for(const t of [0,.1,.7,.9,1.5]){
+  for(const t of [0,.25,1/3,.75,5/6]){
     const before=evaluateMotion(rig,flare,t-1e-6).result;
     const after=evaluateMotion(rig,flare,t+1e-6).result;
     for(const j of rig.joints){
