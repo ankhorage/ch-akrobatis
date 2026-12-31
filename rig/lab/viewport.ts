@@ -1,5 +1,6 @@
 import { humanoidRig, length, sub } from '../src/index.ts';
 import type { PoseResult, Vec3 } from '../src/index.ts';
+import type { MotionFraming } from './model.ts';
 
 export type ViewMode='mascot'|'skeleton';
 export type Camera={yaw:number;pitch:number};
@@ -36,7 +37,7 @@ export class RigViewport{
     }
     return selected;
   }
-  draw(pose:PoseResult,camera:Camera,mode:ViewMode,selected:string,showContacts:boolean,activeMarkers:readonly string[]){
+  draw(pose:PoseResult,camera:Camera,mode:ViewMode,selected:string,showContacts:boolean,activeMarkers:readonly string[],framing:MotionFraming){
     const c=this.canvas,ctx=c.getContext('2d');
     if(!ctx)return;
     const w=c.clientWidth,h=c.clientHeight,dpr=Math.min(window.devicePixelRatio||1,2);
@@ -46,9 +47,7 @@ export class RigViewport{
     if(!w||!h)return;
     const css=getComputedStyle(c),color=(name:string)=>css.getPropertyValue(name).trim();
     const ink=color('--ink'),accent=color('--accent'),grid=color('--grid'),muted=color('--muted'),panel=color('--stage');
-    const positions=Object.values(pose.joints).map(j=>j.position);
-    const minY=Math.min(0,...positions.map(p=>p[1]-.13)),maxY=Math.max(0,...positions.map(p=>p[1]+.13));
-    const radius=Math.max(.7,...positions.map(p=>Math.hypot(p[0],p[2])+.14));
+    const {minY,maxY,radius}=framing;
     const centerY=(minY+maxY)/2;
     const zoom=Math.min(w/(2*radius+.28),h/((maxY-minY)+.46+radius*.32));
     const yaw=camera.yaw*Math.PI/180,pitch=camera.pitch*Math.PI/180;

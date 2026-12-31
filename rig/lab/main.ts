@@ -1,6 +1,6 @@
 import { channels, defineMotion, headspin, humanoidRig, referenceMoves } from '../src/index.ts';
 import type { MotionClip, MotionDefinition, MotionChannel, Vec3 } from '../src/index.ts';
-import { addTrack, removeTrack, authoredAngle, channelLabel, definitionOf, deleteKeyframe, insertKeyframe, previewAt, setJointKeyframe, setMatrixCell } from './model.ts';
+import { addTrack, removeTrack, authoredAngle, channelLabel, definitionOf, deleteKeyframe, insertKeyframe, motionFraming, previewAt, setJointKeyframe, setMatrixCell } from './model.ts';
 import { RigViewport } from './viewport.ts';
 import type { Camera, ViewMode } from './viewport.ts';
 
@@ -73,7 +73,7 @@ function chooseJoint(id:string){selected=id;buildJointFields();render();}
 function render(){
   const frame=previewAt(clip,time),pose=frame.result;
   const active=frame.sample.contacts.flatMap(t=>t.marker!==undefined?[t.marker]:[]);
-  viewport.draw(pose,camera,mode,selected,contacts.checked,active);
+  viewport.draw(pose,camera,mode,selected,contacts.checked,active,motionFraming(clip));
   scrub.max=String(clip.duration);scrub.value=String(time);
   el('time-readout').textContent=timeLabel(time)+' / '+timeLabel(clip.duration)+' s';
   el('frame-state').textContent=timeLabel(time)+' s';

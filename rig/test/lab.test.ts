@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defineMotion, headspin, humanoidRig, length, sub, ZERO } from '../src/index.ts';
-import { addTrack, authoredAngle, definitionOf, deleteKeyframe, insertKeyframe, previewAt, removeTrack, sampledRow, setJointKeyframe, setMatrixCell } from '../lab/model.ts';
+import { defineMotion, headspin, headmills, humanoidRig, length, sub, ZERO } from '../src/index.ts';
+import { addTrack, authoredAngle, definitionOf, deleteKeyframe, insertKeyframe, motionFraming, previewAt, removeTrack, sampledRow, setJointKeyframe, setMatrixCell } from '../lab/model.ts';
 
 const duration=headspin.duration,quarter=duration/4,half=duration/2;
 
@@ -50,4 +50,18 @@ test('step interpolation and loop terminal frame remain independently editable',
   assert.ok(endpoint.ik?.converged);
   const json=JSON.parse(JSON.stringify(definitionOf(clip)));
   assert.deepEqual(defineMotion(humanoidRig,json),clip);
+});
+
+
+test('rolling motion uses one cached framing covering the clip rather than zooming every pose',()=>{
+  const frame=motionFraming(headmills);
+  assert.equal(motionFraming(headmills),frame);
+  for(let i=0;i<=24;i++){
+    const pose=previewAt(headmills,headmills.duration*i/24).result;
+    for(const j of Object.values(pose.joints)){
+      const [x,y,z]=j.position;
+      assert.ok(y-.13>=frame.minY&&y+.13<=frame.maxY);
+      assert.ok(Math.hypot(x,z)+.14<=frame.radius);
+    }
+  }
 });

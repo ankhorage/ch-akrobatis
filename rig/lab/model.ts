@@ -12,6 +12,27 @@ export function previewAt(clip:MotionClip,time:number){
   return evaluateMotion(rig,time===clip.duration?{...clip,loop:false}:clip,time);
 }
 
+export type MotionFraming=Readonly<{minY:number;maxY:number;radius:number}>;
+
+/** Frame the whole clip once, not the instantaneous body height.
+ * A constant scale and floor position make rolling motion visually comparable. */
+const framingCache=new WeakMap<MotionClip,MotionFraming>();
+export function motionFraming(clip:MotionClip):MotionFraming{
+  const cached=framingCache.get(clip);if(cached)return cached;
+  let minY=0,maxY=0,radius=.7;
+  for(let i=0;i<=24;i++){
+    const pose=previewAt(clip,clip.duration*i/24).result;
+    for(const j of Object.values(pose.joints)){
+      const [x,y,z]=j.position;
+      minY=Math.min(minY,y-.13);
+      maxY=Math.max(maxY,y+.13);
+      radius=Math.max(radius,Math.hypot(x,z)+.14);
+    }
+  }
+  const result=Object.freeze({minY:minY-.035,maxY:maxY+.035,radius:radius+.07});
+  framingCache.set(clip,result);return result;
+}
+
 export function sampledRow(clip:MotionClip,time:number):number[]{
   if(!Number.isFinite(time)||time<0||time>clip.duration)throw new RangeError('Zeit ausserhalb des Clips');
   const rows=clip.matrix;
