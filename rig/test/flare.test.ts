@@ -108,3 +108,21 @@ test('Flare distributes the fast leg sweep around the wrap without a velocity sp
     }
   }
 });
+
+test('Flare eases into the front two-palm catch without a sudden pelvis drop or joint velocity break',()=>{
+  const catchTime=.25;
+  const dt=1/120;
+  const [before,at,after]=[catchTime-dt,catchTime,catchTime+dt].map(t=>evaluateMotion(rig,flare,t).result);
+  const incoming=(at.joints.pelvis.position[1]-before.joints.pelvis.position[1])/dt;
+  const outgoing=(after.joints.pelvis.position[1]-at.joints.pelvis.position[1])/dt;
+  assert.ok(Math.abs(incoming-outgoing)<1.2,JSON.stringify({incoming,outgoing}));
+  assert.ok(length(sub(at.markers.palmL,before.markers.palmL))/dt<1.1,'second palm decelerates before landing');
+  const h=.0005;
+  const [a,b,c]=[catchTime-h,catchTime,catchTime+h].map(t=>evaluateMotion(rig,flare,t).result);
+  for(const joint of rig.joints){
+    const id=joint.id;
+    const incoming=scale(sub(b.joints[id].position,a.joints[id].position),1/h);
+    const outgoing=scale(sub(c.joints[id].position,b.joints[id].position),1/h);
+    assert.ok(length(sub(incoming,outgoing))<.5,JSON.stringify({id,incoming,outgoing}));
+  }
+});
