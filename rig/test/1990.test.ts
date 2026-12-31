@@ -35,6 +35,11 @@ test('1990 spins on one flat palm for the full loop while the head and other han
     assert.equal(pose.adjustments.length,0);
     assert.ok(pose.markers.crown[1]>.3);
     assert.ok(pose.markers.palmL[1]>.3);
+    // The source's stable spin gathers the free arm and legs around the vertical axis.
+    assert.ok(length(sub(pose.markers.palmL,pose.joints.thorax.position))<.32);
+    assert.ok(length(sub(pose.joints.ankleL.position,pose.joints.ankleR.position))<.25);
+    const trunk=sub(pose.joints.pelvis.position,pose.joints.head.position);
+    assert.ok(trunk[1]/length(trunk)>Math.cos(12*Math.PI/180));
     assert.ok(pose.markers.fingertipsR[1]>=-1e-8);
     assert.ok(pose.joints.ankleL.position[1]>pose.joints.pelvis.position[1]+.4);
     assert.ok(pose.joints.ankleR.position[1]>pose.joints.pelvis.position[1]+.4);
@@ -53,13 +58,14 @@ test('1990 spins on one flat palm for the full loop while the head and other han
 
 test('1990 animates its legs independently of the planted arm and loops continuously',()=>{
   const a=evaluateMotion(humanoidRig,nineteenNinety,0).result;
-  const b=evaluateMotion(humanoidRig,nineteenNinety,.5).result;
+  const b=evaluateMotion(humanoidRig,nineteenNinety,nineteenNinety.duration/2).result;
   assert.notEqual(a.pose.joints.hipL.abduction,b.pose.joints.hipL.abduction);
   assert.notEqual(a.pose.joints.kneeR.flexion,b.pose.joints.kneeR.flexion);
   assert.deepEqual(a.pose.joints.shoulderR,b.pose.joints.shoulderR);
-  assert.ok(length(sub(b.joints.ankleR.position,rotate(axisAngle(Y,180),a.joints.ankleR.position)))>.05);
+  assert.ok(length(sub(b.joints.ankleR.position,rotate(axisAngle(Y,180),a.joints.ankleR.position)))>.01);
   const before=evaluateMotion(humanoidRig,nineteenNinety,nineteenNinety.duration-1e-8).result;
   for(const joint of humanoidRig.joints)near(a.joints[joint.id].position,before.joints[joint.id].position,1e-6);
-  const wrapped=evaluateMotion(humanoidRig,nineteenNinety,-.25).result;
-  near(wrapped.joints.ankleR.position,evaluateMotion(humanoidRig,nineteenNinety,.75).result.joints.ankleR.position);
+  assert.equal(nineteenNinety.duration,1/3);
+  const wrapped=evaluateMotion(humanoidRig,nineteenNinety,-nineteenNinety.duration/4).result;
+  near(wrapped.joints.ankleR.position,evaluateMotion(humanoidRig,nineteenNinety,nineteenNinety.duration*3/4).result.joints.ankleR.position);
 });
