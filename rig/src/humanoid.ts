@@ -26,7 +26,9 @@ const joints:JointDefinition[]=[
 const markers:MarkerDefinition[]=[
   {id:'crown',joint:'head',offset:[0,.125,0]},
   {id:'headCenter',joint:'head',offset:ZERO},
-  {id:'upperBack',joint:'thorax',offset:[0,.035,-.12]}
+  {id:'upperBack',joint:'thorax',offset:[0,.035,-.12]},
+  {id:'shoulderSideL',joint:'thorax',offset:[-.24,.16,0]},
+  {id:'shoulderSideR',joint:'thorax',offset:[.24,.16,0]}
 ];
 for(const [side,s] of [['L',-1],['R',1]] as const){
   const id=(name:string)=>name+side;

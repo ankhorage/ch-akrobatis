@@ -1,39 +1,60 @@
 import { humanoidRig } from '../humanoid.ts';
-import { axisAngle, multiply, Y, Z } from '../math.ts';
+import { axisAngle, Y, Z } from '../math.ts';
 import { defineMotion } from '../motion.ts';
 
-/** Reference pose fitted to the original inverted Akrobatis pictogram.
- * The tilted body is viewed in profile at phase zero. The neck counter-tilts
- * to keep the crown vertical; the left leg folds outward while the right
- * extends diagonally. All angles remain in the canonical rig's joint limits.
- * Root translation is solved from the crown contact in every sampled frame. */
-export const headspin = defineMotion(humanoidRig,{
+/** Reference Headspin: inverted vertical trunk, wide bent-knee straddle
+ * and lifted bent arms, as in the supplied spinning reference.
+ * The crown remains the exact pivot and the head is upright on its axis. */
+export const headspin=defineMotion(humanoidRig,{
   id:'headspin',
   loop:true,
   basePose:{
-    root:{rotation:multiply(axisAngle(Z,206),axisAngle(Y,-90))},
+    root:{rotation:axisAngle(Z,180)},
     joints:{
-      neck:{flexion:-26},
-      clavicleL:{elevation:-8,protraction:-12},
-      shoulderL:{flexion:-47,abduction:33,axialRotation:-24},
-      elbowL:{flexion:50},
-      clavicleR:{elevation:-6,protraction:-3},
-      shoulderR:{flexion:68,abduction:34,axialRotation:-37},
-      elbowR:{flexion:37},
-      forearmR:{pronation:-8},
-      wristR:{flexion:8,deviation:13},
-      hipL:{flexion:10,abduction:31,axialRotation:1},
-      kneeL:{flexion:70},
-      ankleL:{dorsiflexion:-42},
-      toeL:{extension:-18},
-      hipR:{flexion:58,abduction:13},
-      kneeR:{flexion:5},
-      ankleR:{dorsiflexion:-45},
-      toeR:{extension:-18},
+      shoulderL:{flexion:35,abduction:85,axialRotation:-22},
+      shoulderR:{flexion:35,abduction:85,axialRotation:-22},
+      elbowL:{flexion:85},elbowR:{flexion:85},
+      forearmL:{pronation:12},forearmR:{pronation:12},
+      wristL:{flexion:10},wristR:{flexion:10},
+      hipL:{flexion:52,abduction:46},hipR:{flexion:52,abduction:46},
+      kneeL:{flexion:88},kneeR:{flexion:88},
+      ankleL:{dorsiflexion:-22},ankleR:{dorsiflexion:-22},
     }
   },
   channels:[{kind:'rootRotation',axis:Y,space:'world'}],
-  matrix:[[0,0],[1.2,360]],
-  contacts:[{marker:'crown',target:[0,0,0],from:0,to:1.2}],
+  matrix:[[0,0],[.56,360]],
+  contacts:[{marker:'crown',target:[0,0,0],from:0,to:.56}],
+  contactIK:{joints:[],allowRootTranslation:true},
+});
+
+/** Headspin Ball: the compact, hands-held shin pose from the supplied
+ * second reference. The torso curls without tilting the crown axis;
+ * hands were fitted to the outer shin surfaces using the generic IK.
+ * Only the spin loops, not an entry into it. */
+export const headspinBall=defineMotion(humanoidRig,{
+  id:'headspin-ball',
+  loop:true,
+  basePose:{
+    root:{rotation:axisAngle(Z,180)},
+    joints:{
+      lumbar:{flexion:25},thorax:{flexion:15},
+      neck:{flexion:-35},head:{flexion:-5},
+      hipL:{flexion:120,abduction:7},hipR:{flexion:120,abduction:7},
+      kneeL:{flexion:112},kneeR:{flexion:112},
+      ankleL:{dorsiflexion:-38},ankleR:{dorsiflexion:-38},
+      toeL:{extension:-12},toeR:{extension:-12},
+      clavicleL:{elevation:-14.9278852,protraction:1.5237672},
+      clavicleR:{elevation:-14.9278852,protraction:1.5237672},
+      shoulderL:{flexion:27.0048696,abduction:9.91663,axialRotation:-11.1800998},
+      shoulderR:{flexion:27.0048696,abduction:9.91663,axialRotation:-11.1800998},
+      elbowL:{flexion:91.9143408},elbowR:{flexion:91.9143408},
+      forearmL:{pronation:68.7512063},forearmR:{pronation:68.7512063},
+      wristL:{flexion:30.6207345,deviation:17.1143884},
+      wristR:{flexion:30.6207345,deviation:17.1143884},
+    }
+  },
+  channels:[{kind:'rootRotation',axis:Y,space:'world'}],
+  matrix:[[0,0],[.36,360]],
+  contacts:[{marker:'crown',target:[0,0,0],from:0,to:.36}],
   contactIK:{joints:[],allowRootTranslation:true},
 });
