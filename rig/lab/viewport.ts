@@ -65,6 +65,20 @@ export class RigViewport{
       if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=weight;ctx.stroke();}
     };
 
+    const tapered=(a:Projected,b:Projected,stroke:string,from:number,to:number)=>{
+      // A planted palm has a thinner contact surface than a pictogram forearm.
+      const distance=Math.hypot(b.x-a.x,b.y-a.y);
+      if(distance<1e-6){circle(a,Math.max(from,to)/2,stroke);return;}
+      const nx=(a.y-b.y)/distance,ny=(b.x-a.x)/distance;
+      ctx.beginPath();
+      ctx.moveTo(a.x+nx*from/2,a.y+ny*from/2);
+      ctx.lineTo(b.x+nx*to/2,b.y+ny*to/2);
+      ctx.lineTo(b.x-nx*to/2,b.y-ny*to/2);
+      ctx.lineTo(a.x-nx*from/2,a.y-ny*from/2);
+      ctx.closePath();ctx.fillStyle=stroke;ctx.fill();
+      circle(a,from/2,stroke);circle(b,to/2,stroke);
+    };
+
     // World-space ground grid and contact origin, not a decorative background.
     const extent=1.4;
     for(let i=-7;i<=7;i++){
@@ -87,9 +101,18 @@ export class RigViewport{
       }
       if(length(sub(pose.joints[joint.id].position,pose.joints[joint.parent].position))<1e-8)continue;
       const active=mode==='skeleton'&&(joint.id===selected||joint.parent===selected);
+      const supportingPalm=['L','R'].find(side=>activeMarkers.includes('palm'+side)&&
+        (joint.id==='wrist'+side||joint.id==='hand'+side));
       primitives.push({depth:(a.depth+b.depth)/2,draw:()=>{
-        line(a,b,active?accent:ink,mode==='mascot'?widthFor(joint.id)*zoom:active?4:2.2);
+        if(mode==='mascot'&&supportingPalm){
+          if(joint.id.startsWith('wrist'))tapered(a,b,ink,widthFor(joint.id)*zoom,.05*zoom);
+          else line(a,b,ink,.05*zoom);
+        }else line(a,b,active?accent:ink,mode==='mascot'?widthFor(joint.id)*zoom:active?4:2.2);
       }});
+      if(mode==='mascot'&&supportingPalm&&joint.id.startsWith('hand')){
+        const tip=project(pose.markers['fingertips'+supportingPalm]);
+        primitives.push({depth:(b.depth+tip.depth)/2,draw:()=>line(b,tip,ink,.05*zoom)});
+      }
     }
     const head=this.points.get('head')!;
     if(mode==='mascot'){
