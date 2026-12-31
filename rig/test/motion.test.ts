@@ -61,41 +61,63 @@ test('motion rejects invalid rows, references, channels and overlapping contacts
   assert.throws(()=>make({contacts:[{marker:'crown',target:ZERO,from:0,to:1},{marker:'crown',target:ZERO,from:.5,to:2}]}),/overlapping/);
   assert.throws(()=>sampleMotion(make({}),Infinity),/finite/);
 });
-test('Headspin performs a full revolution with invariant skeleton and planted crown',()=>{
+test('Headspin performs a full reference turn with invariant bone lengths and planted vertical crown',()=>{
   const first=evaluateMotion(rig,headspin,0).result;
-  for(let i=0;i<=24;i++){
-    const t=headspin.duration*i/24;
+  assert.equal(headspin.duration,.625);
+  assert.equal(headspin.matrix[0][1],0);
+  assert.equal(headspin.matrix.at(-1)![1],-360);
+  for(const [time,yaw] of headspin.matrix){
+    const p=evaluateMotion(rig,headspin,time).result;
+    near(rotate(p.pose.root.rotation,Z),rotate(axisAngle(Y,yaw),Z));
+  }
+  for(let i=0;i<=96;i++){
+    const t=headspin.duration*i/96;
     const frame=evaluateMotion(rig,headspin,t);
     assert.ok(frame.ik?.converged);
     near(frame.result.markers.crown,ZERO);
     near(frame.result.markers.headCenter,[0,.125,0]);
     assert.equal(frame.result.adjustments.length,0);
-    const yaw=axisAngle(Y,360*i/24);
     for(const j of rig.joints){
-      near(frame.result.joints[j.id].position,rotate(yaw,first.joints[j.id].position));
-      assert.ok(frame.result.joints[j.id].position[1]>=-1e-8);
+      const position=frame.result.joints[j.id].position;
+      if(j.parent)assert.ok(Math.abs(length(sub(position,frame.result.joints[j.parent].position))-length(j.offset))<1e-8);
+      assert.ok(position[1]>=-1e-8);
     }
-    assert.deepEqual(frame.result.pose.joints,first.pose.joints);
+    assert.ok(Object.values(frame.result.markers).every(p=>p[1]>=-1e-8));
   }
-  const last=evaluateMotion(rig,headspin,headspin.duration-1e-8).result;
-  for(const j of rig.joints)near(first.joints[j.id].position,last.joints[j.id].position,1e-6);
+  const h=1e-7,before=evaluateMotion(rig,headspin,-h).result,after=evaluateMotion(rig,headspin,h).result;
+  for(const j of rig.joints){
+    const a=first.joints[j.id].position,b=before.joints[j.id].position,c=after.joints[j.id].position;
+    near(a,b,1e-5);
+    near(scale(sub(a,b),1/h),scale(sub(c,a),1/h),.001);
+  }
   near(evaluateMotion(rig,headspin,-headspin.duration*.25).result.markers.palmR,evaluateMotion(rig,headspin,headspin.duration*.75).result.markers.palmR);
   near(evaluateMotion(rig,headspin,headspin.duration*3).result.markers.palmR,first.markers.palmR);
 });
 
-test('Headspin matches the reference with a vertical trunk, wide bent knees and lifted bent arms',()=>{
-  const p=evaluateMotion(rig,headspin,0).result;
-  assert.ok(Math.abs(p.joints.pelvis.position[0])<1e-8);
-  assert.ok(Math.abs(p.joints.pelvis.position[2])<1e-8);
-  assert.ok(p.joints.pelvis.position[1]>.6);
-  assert.ok(length(sub(p.joints.kneeL.position,p.joints.kneeR.position))>.65);
-  for(const side of ['L','R']){
-    assert.ok(p.pose.joints['knee'+side].flexion>70);
-    assert.ok(p.pose.joints['elbow'+side].flexion>70);
-    assert.ok(p.joints['ankle'+side].position[1]>p.joints['knee'+side].position[1]+.2);
-    assert.ok(p.markers['palm'+side][1]>.04);
-    assert.ok(p.markers['fingertips'+side][1]>0);
+test('Headspin matches the coasting reference: open bent knees, lateral arms and asymmetric balance corrections',()=>{
+  const samples=Array.from({length:33},(_,i)=>evaluateMotion(rig,headspin,headspin.duration*i/32).result);
+  for(const p of samples){
+    assert.ok(Math.hypot(p.joints.pelvis.position[0],p.joints.pelvis.position[2])<.1);
+    assert.ok(p.joints.pelvis.position[1]>.7);
+    assert.ok(length(sub(p.joints.kneeL.position,p.joints.kneeR.position))>.7);
+    assert.ok(length(sub(p.joints.handL.position,p.joints.handR.position))>1.4);
+    for(const side of ['L','R']){
+      assert.ok(p.pose.joints['knee'+side].flexion>70);
+      assert.ok(p.pose.joints['elbow'+side].flexion>15&&p.pose.joints['elbow'+side].flexion<50);
+      assert.ok(p.joints['ankle'+side].position[1]>p.joints['knee'+side].position[1]+.3);
+      // The selected coasting turn is unassisted; hands stay above the floor.
+      assert.ok(p.markers['palm'+side][1]>.1);
+      assert.ok(p.markers['fingertips'+side][1]>0);
+    }
   }
+  const spread=(values:number[])=>Math.max(...values)-Math.min(...values);
+  for(const side of ['L','R']){
+    assert.ok(spread(samples.map(p=>p.pose.joints['knee'+side].flexion))>14);
+    assert.ok(spread(samples.map(p=>p.pose.joints['elbow'+side].flexion))>12);
+  }
+  const first=samples[0],back=samples[16];
+  assert.ok(first.pose.joints.kneeR.flexion>first.pose.joints.kneeL.flexion);
+  assert.ok(back.pose.joints.kneeL.flexion>back.pose.joints.kneeR.flexion);
 });
 
 test('Headspin Ball keeps its compact shin-held pose and crown pivot through the faster loop',()=>{
