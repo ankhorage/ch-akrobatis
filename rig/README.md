@@ -8,7 +8,7 @@ The mascot's canonical, renderer-independent skeleton. The existing website is i
 - **Pose:** the root has a world position/rotation; joints are keyed by their stable joint ID and semantic local rotation channels. Omitted channels mean neutral (zero degrees). The solver rejects unknown IDs/channels and non-finite inputs. Valid out-of-range inputs are constrained and returned with per-channel adjustments.
 - **Constraints:** hinge/twist joints have one axis; universal and ball swing uses a rotation-vector exponential map with an asymmetric coupled ellipse, rather than independent Euler clamps. Ball twist is composed before swing about the rest longitudinal axis. Mirrored limbs expose the same channel names and mirrored axes.
 - **Contact markers:** the crown, head center, palms, fingertips, heels, balls of feet and toe tips are fixed local points on the rig. Their world positions come from forward kinematics. A marker may be placed at an exact world target by translating the root.
-- **Output:** `evaluatePose` returns the constrained pose, limit adjustments, world transforms for every joint, and world positions of all contact markers. Any renderer can consume these values. No clock, UI, browser, Node, graphics API or animation sequence is used in the core.
+- **Output:** `evaluatePose` returns the constrained pose, limit adjustments, world transforms for every joint, and world positions of all contact markers. Any renderer can consume these values. No clock, UI, browser, Node or graphics API is used in the core; time is provided explicitly.
 
 ```ts
 import { humanoidRig, evaluatePose, placeMarker, axisAngle, Z } from './src/index.ts';
@@ -37,13 +37,49 @@ const result = evaluatePose(humanoidRig, positioned);
 | `humanoid.ts` | Single canonical joint graph, proportions, motion limits and markers |
 | `constraints.ts` | Joint-specific projection into permitted angles and rotation composition |
 | `kinematics.ts` | Constraint application, forward kinematics, exact single-marker translation |
+| `ik.ts` | Multi-target constrained position IK with optional root translation |
+| `motion.ts` | Immutable motion matrix definitions, time sampling and contact evaluation |
+| `moves/headspin.ts` | Canonical reference motion |
 | `index.ts` | Public API |
 
-The graph and constraints are deliberately separate from future motion clips and rendering. A second rig can be defined by passing a compatible graph to `defineRig`; the solver remains unchanged.
+## Inverse kinematics
+
+```ts
+import { humanoidRig, solveIK } from './src/index.ts';
+
+const solved = solveIK(humanoidRig, {}, [
+  { marker: 'palmL', target: [-0.4, 0.2, 0.45] },
+  { joint: 'wristR', target: [0.4, 0.2, 0.45], weight: 2 }
+]);
+// solved.result.pose, solved.converged, solved.residuals
+```
+
+The solver minimizes weighted world-space position error using damped least squares with finite-difference Jacobians, projected joint limits and bounded iterations. By default it selects actuated ancestors of targets; an explicit `joints` list restricts those degrees of freedom (`[]` locks all joints). Root translation is opt-in; root orientation remains authored. Locked-pose translation has an exact weighted least-squares solution. The result reports distance per target and convergence within the specified tolerance, including unreachable and mutually inconsistent requests; position IK is local, not a global or physics solver. Pose adjustments report projection of the original authored input.
+
+## Generic movement matrix
+
+A move is a JSON-compatible motion definition, not a rig or renderer. Columns identify stable joint channels, world root position components or ordered root rotations in world/local space. Each row starts with time in seconds, followed by one scalar per column. Joint values and root rotations use degrees; root rotation tracks remain unwrapped (0 to 360 is a full revolution, not a zero-degree interpolation). Linear and step interpolation are supported. Loops wrap time, including negative time; one-shot clips clamp to their endpoints. Contacts use half-open time windows (the final endpoint of a one-shot clip is included). All active contacts are passed to the same IK solver; the motion evaluator exposes convergence and residuals.
+
+```ts
+import { defineMotion, evaluateMotion, humanoidRig, headspin } from './src/index.ts';
+
+const frame = evaluateMotion(humanoidRig, headspin, 0.3);
+// frame.result.joints, frame.result.markers, frame.ik?.converged
+
+const custom = defineMotion(humanoidRig, {
+  id: 'knee-bend',
+  loop: false,
+  channels: [{ kind: 'joint', joint: 'kneeL', channel: 'flexion' }],
+  matrix: [[0, 0], [0.5, 90], [1, 0]]
+});
+const bent = evaluateMotion(humanoidRig, custom, 0.5);
+```
+
+The reference Headspin has an asymmetric authored pose, one 360° world-Y rotation per 1.2 seconds and a fixed crown contact at the origin. IK translates its locked articulated pose to maintain that contact. Sampling is stateless; the same input time always produces the same world transforms. The graph and constraints are separate from motion data and rendering. Other rig definitions can use the same solver and matrix format with their own joint and marker identifiers.
 
 ## Validation and boundaries
 
 From this directory: `npm ci`, `npm run typecheck`, `npm test` (Node 24+ for local TypeScript test execution).
 The core has zero runtime dependencies. TypeScript is source; consumers may compile it using their own platform toolchain.
 
-The channel ranges are **engineering defaults for a stylized character**, not individualized clinical ROM or a physiological model. Range-of-motion reference: [CDC Normal Joint Range of Motion Study](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html). The shoulder girdle is simplified; coupled swing is enforced per joint, but inter-joint coupling, self-collision, inverse kinematics, dynamic balance, acceleration and force constraints are not yet part of this rig. The existing GIF does not depend on this package; the new skeleton is not yet visually fitted to the approved logo.
+The channel ranges are **engineering defaults for a stylized character**, not individualized clinical ROM or a physiological model. Range-of-motion reference: [CDC Normal Joint Range of Motion Study](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html). The shoulder girdle is simplified; coupled swing is enforced per joint, but inter-joint coupling, self-collision, dynamic balance, acceleration, force constraints and orientation targets are not yet part of this rig. The solver does not guarantee a global solution or automatically smooth between different contact windows. The existing GIF does not depend on this package; the new skeleton and authored Headspin pose are not yet visually fitted to the approved logo.
