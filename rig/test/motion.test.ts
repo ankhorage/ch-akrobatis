@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defineMotion, sampleMotion, evaluateMotion, headspin, headspinBall, humanoidRig, axisAngle, multiply, rotate, Y,Z,X,ZERO, length,sub,add,scale,dot } from '../src/index.ts';
+import { defineMotion, sampleMotion, evaluateMotion, headspin, headspinBall, headspinPencil, humanoidRig, axisAngle, multiply, rotate, Y,Z,X,ZERO, length,sub,add,scale,dot } from '../src/index.ts';
 import type { MotionDefinition, Vec3 } from '../src/index.ts';
 const rig=humanoidRig;
 const near=(a:Vec3,b:Vec3,tolerance=1e-8)=>assert.ok(length(sub(a,b))<tolerance,JSON.stringify({a,b}));
@@ -119,5 +119,24 @@ test('Headspin Ball keeps its compact shin-held pose and crown pivot through the
     const yaw=axisAngle(Y,360*i/32);
     for(const j of rig.joints)near(p.joints[j.id].position,rotate(yaw,first.joints[j.id].position));
     assert.ok(Object.values(p.markers).every(v=>v[1]>=-1e-8));
+  }
+});
+
+test('Pencil Headspin keeps straight legs together and arms extended sideways through the loop',()=>{
+  const first=evaluateMotion(rig,headspinPencil,0).result;
+  for(let i=0;i<=32;i++){
+    const p=evaluateMotion(rig,headspinPencil,headspinPencil.duration*i/32).result;
+    near(p.markers.crown,ZERO);
+    near(p.markers.headCenter,[0,.125,0]);
+    assert.equal(p.adjustments.length,0);
+    assert.ok(length(sub(p.joints.ankleL.position,p.joints.ankleR.position))<.10);
+    assert.ok(length(sub(p.joints.handL.position,p.joints.handR.position))>1.35);
+    for(const side of ['L','R']){
+      assert.equal(p.pose.joints['knee'+side].flexion,0);
+      assert.ok(p.joints['ankle'+side].position[1]>p.joints.pelvis.position[1]+.85);
+      assert.ok(Math.abs(p.joints['hand'+side].position[1]-p.joints['shoulder'+side].position[1])<.1);
+    }
+    const yaw=axisAngle(Y,360*i/32);
+    for(const j of rig.joints)near(p.joints[j.id].position,rotate(yaw,first.joints[j.id].position));
   }
 });

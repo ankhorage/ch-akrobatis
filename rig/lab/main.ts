@@ -29,7 +29,7 @@ let camera:Camera={yaw:0,pitch:0},raf=0,lastStamp=0;
 let controls:{name:string;input:HTMLInputElement;value:HTMLOutputElement}[]=[];
 let matrixRows:HTMLTableRowElement[]=[];
 const timeLabel=(t:number)=>t.toFixed(3);
-const moveLabels:Readonly<Record<string,string>>={'backspin-open':'Backspin offen','backspin-pack':'Backspin Päckli'};
+const moveLabels:Readonly<Record<string,string>>={'headspin-pencil':'Pencil Headspin','backspin-open':'Backspin offen','backspin-pack':'Backspin Päckli'};
 const moveTitle=(id:string)=>moveLabels[id]??id.split('-').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
 const degree=(n:number)=>Number(n.toFixed(1))+'°';
 const error=(err:unknown)=>{message.textContent=err instanceof Error?err.message:String(err);};
