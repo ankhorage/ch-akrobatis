@@ -1,0 +1,5 @@
+{
+  "installCommand": "npm ci --prefix rig",
+  "buildCommand": "npm run build:site --prefix rig",
+  "outputDirectory": "dist"
+}
