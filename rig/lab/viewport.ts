@@ -7,13 +7,15 @@ type Projected={x:number;y:number;depth:number};
 
 const rig=humanoidRig;
 const widthFor=(id:string)=>{
-  if(id.startsWith('shoulder')||id.startsWith('clavicle'))return .085;
-  if(id.startsWith('hip')||id.startsWith('knee'))return .113;
-  if(id.startsWith('ankle'))return .096;
-  if(id.startsWith('toe'))return .07;
-  if(id.startsWith('elbow'))return .092;
-  if(id.startsWith('wrist'))return .079;
-  if(id.startsWith('hand'))return .075;
+  // Rounded stroke proportions follow the original one-colour pictogram.
+  if(id.startsWith('clavicle'))return .083;
+  if(id.startsWith('shoulder'))return .095;
+  if(id.startsWith('hip')||id.startsWith('knee'))return .145;
+  if(id.startsWith('ankle'))return .14;
+  if(id.startsWith('toe'))return .115;
+  if(id.startsWith('elbow'))return .116;
+  if(id.startsWith('wrist'))return .116;
+  if(id.startsWith('hand'))return .110;
   if(id==='lumbar'||id==='thorax')return .20;
   if(id==='neck')return .12;
   if(id==='head')return .04;
@@ -48,7 +50,7 @@ export class RigViewport{
     const minY=Math.min(0,...positions.map(p=>p[1]-.13)),maxY=Math.max(0,...positions.map(p=>p[1]+.13));
     const radius=Math.max(.7,...positions.map(p=>Math.hypot(p[0],p[2])+.14));
     const centerY=(minY+maxY)/2;
-    const zoom=Math.min(w/(2*radius+.28),h/((maxY-minY)+.8+radius*.32));
+    const zoom=Math.min(w/(2*radius+.28),h/((maxY-minY)+.46+radius*.32));
     const yaw=camera.yaw*Math.PI/180,pitch=camera.pitch*Math.PI/180;
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     const project=(p:Vec3):Projected=>{
@@ -84,14 +86,18 @@ export class RigViewport{
         b=project([from[0]+(to[0]-from[0])*.5,from[1]+(to[1]-from[1])*.5,from[2]+(to[2]-from[2])*.5]);
       }
       if(length(sub(pose.joints[joint.id].position,pose.joints[joint.parent].position))<1e-8)continue;
-      const active=joint.id===selected||joint.parent===selected;
+      const active=mode==='skeleton'&&(joint.id===selected||joint.parent===selected);
       primitives.push({depth:(a.depth+b.depth)/2,draw:()=>{
         line(a,b,active?accent:ink,mode==='mascot'?widthFor(joint.id)*zoom:active?4:2.2);
       }});
     }
     const head=this.points.get('head')!;
     if(mode==='mascot'){
-      primitives.push({depth:head.depth,draw:()=>circle(head,.125*zoom,selected==='head'?accent:ink)});
+      primitives.push({depth:head.depth,draw:()=>{
+        // A small negative-space ring preserves the sign-like detached head.
+        circle(head,.137*zoom,panel);
+        circle(head,.125*zoom,ink);
+      }});
     }else{
       for(const [id,p] of this.points){
         primitives.push({depth:p.depth,draw:()=>circle(p,id===selected?6:3.6,panel,id===selected?accent:muted,id===selected?2.5:1.3)});

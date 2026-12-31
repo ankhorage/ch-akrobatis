@@ -68,6 +68,8 @@ test('Headspin performs a full revolution with invariant skeleton and planted cr
     const frame=evaluateMotion(rig,headspin,t);
     assert.ok(frame.ik?.converged);
     near(frame.result.markers.crown,ZERO);
+    near(frame.result.markers.headCenter,[0,.125,0]);
+    assert.equal(frame.result.adjustments.length,0);
     const yaw=axisAngle(Y,360*i/24);
     for(const j of rig.joints){
       near(frame.result.joints[j.id].position,rotate(yaw,first.joints[j.id].position));
@@ -79,4 +81,24 @@ test('Headspin performs a full revolution with invariant skeleton and planted cr
   for(const j of rig.joints)near(first.joints[j.id].position,last.joints[j.id].position,1e-6);
   near(evaluateMotion(rig,headspin,-.3).result.markers.palmR,evaluateMotion(rig,headspin,.9).result.markers.palmR);
   near(evaluateMotion(rig,headspin,headspin.duration*3).result.markers.palmR,first.markers.palmR);
+});
+
+test('Headspin phase zero follows the original asymmetric pictogram in the front projection',()=>{
+  const pose=evaluateMotion(rig,headspin,0).result;
+  const p=(id:string)=>pose.joints[id].position;
+  assert.ok(p('pelvis')[0]<-.15&&p('pelvis')[1]>.6);
+  // Left thigh rises and the folded shin reaches out almost horizontally.
+  assert.ok(p('kneeL')[1]>p('hipL')[1]+.25);
+  assert.ok(p('ankleL')[0]<p('kneeL')[0]-.3);
+  assert.ok(Math.abs(p('ankleL')[1]-p('kneeL')[1])<.05);
+  // The other leg is nearly straight and extends up and to the right.
+  assert.ok(pose.pose.joints.kneeR.flexion<10);
+  assert.ok(p('kneeR')[0]>p('hipR')[0]&&p('ankleR')[0]>p('kneeR')[0]);
+  assert.ok(p('ankleR')[1]>p('kneeR')[1]+.3);
+  // Opposite bent arms: left hand up-left, right hand out to the right.
+  assert.ok(p('elbowL')[0]<p('shoulderL')[0]-.2);
+  assert.ok(p('handL')[0]<p('elbowL')[0]&&p('handL')[1]>p('elbowL')[1]+.15);
+  assert.ok(p('elbowR')[0]>p('shoulderR')[0]+.1&&p('elbowR')[1]>p('shoulderR')[1]+.13);
+  assert.ok(p('handR')[0]>p('elbowR')[0]+.15);
+  assert.ok(Math.abs(p('handR')[1]-p('elbowR')[1])<.08);
 });
