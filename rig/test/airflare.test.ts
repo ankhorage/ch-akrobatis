@@ -6,8 +6,14 @@ const rig=humanoidRig;
 
 test('Airflare transfers from both hands to left support, flies, catches on the right and replants',()=>{
   const supports=new Set<string>();
+  let previousPelvis:readonly [number,number,number]|undefined;
   for(let i=0;i<=360;i++){
     const time=airflare.duration*i/360,frame=evaluateMotion(rig,airflare,time),p=frame.result,t=frame.sample.time;
+    // The orbit must remain compact and must not snap back after the catch.
+    const pelvis=p.joints.pelvis.position;
+    assert.ok(Math.hypot(pelvis[0],pelvis[2])<.75,JSON.stringify({t,pelvis}));
+    if(previousPelvis)assert.ok(length(sub(pelvis,previousPelvis))/(airflare.duration/360)<3.5,JSON.stringify({t,pelvis}));
+    previousPelvis=pelvis;
     const expected=[...(t<.96||t>=1.76?['palmL']:[]),...(t<.36||t>=1.2?['palmR']:[])].join(',');
     assert.equal(frame.sample.contacts.map(c=>c.marker).sort().join(','),expected);
     supports.add(expected);
@@ -16,7 +22,9 @@ test('Airflare transfers from both hands to left support, flies, catches on the 
       for(const c of frame.sample.contacts){
         assert.ok(c.marker);
         assert.ok(length(sub(p.markers[c.marker],c.target))<=.00025);
-        assert.ok(-rotate(p.joints['hand'+c.marker.at(-1)].rotation,Z)[1]>.8);
+        assert.ok(-rotate(p.joints['hand'+c.marker.at(-1)].rotation,Z)[1]>Math.cos(10*Math.PI/180));
+        const palm=p.markers[c.marker];
+        assert.ok(Math.hypot(pelvis[0]-palm[0],pelvis[2]-palm[2])<.55,JSON.stringify({t,pelvis,palm}));
       }
     }else assert.equal(frame.ik,undefined);
     for(const j of rig.joints){
@@ -51,5 +59,14 @@ test('Airflare has continuous joint positions at release, catch, replant and loo
     const a=evaluateMotion(rig,airflare,t-1e-7).result;
     const b=evaluateMotion(rig,airflare,t+1e-7).result;
     for(const j of rig.joints)assert.ok(length(sub(a.joints[j.id].position,b.joints[j.id].position))<.002,JSON.stringify({t,joint:j.id}));
+  }
+});
+
+test('Airflare completes an unwrapped longitudinal turn without reversing the root yaw',()=>{
+  const column=airflare.channels.findIndex(c=>c.kind==='rootRotation'&&c.axis[1]===1)+1;
+  assert.ok(column>0);
+  assert.ok(Math.abs(airflare.matrix.at(-1)![column]-airflare.matrix[0][column]-360)<1e-6);
+  for(let i=1;i<airflare.matrix.length;i++){
+    assert.ok(airflare.matrix[i][column]>=airflare.matrix[i-1][column],JSON.stringify({row:i}));
   }
 });
