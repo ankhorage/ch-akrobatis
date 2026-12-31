@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateMotion, flare, humanoidRig, length, sub, rotate, Z, constrainPose } from '../src/index.ts';
+import { evaluateMotion, flare, humanoidRig, length, sub, scale, rotate, Z, constrainPose } from '../src/index.ts';
 const rig=humanoidRig;
 test('Flare maintains alternating planted palms and airborne, straddled legs throughout its loop',()=>{
   const supportCounts=new Set<string>();
@@ -82,5 +82,16 @@ test('Flare is continuous at the support switches and at the loop seam',()=>{
       const distance=length(sub(before.joints[j.id].position,after.joints[j.id].position));
       assert.ok(distance<.006,JSON.stringify({t,joint:j.id,distance}));
     }
+  }
+});
+
+test('Flare joins the loop with matching one-sided joint velocities',()=>{
+  const dt=.0005;
+  const [before,at,after]=[-dt,0,dt].map(t=>evaluateMotion(rig,flare,t).result);
+  for(const joint of rig.joints){
+    const id=joint.id;
+    const incoming=scale(sub(at.joints[id].position,before.joints[id].position),1/dt);
+    const outgoing=scale(sub(after.joints[id].position,at.joints[id].position),1/dt);
+    assert.ok(length(sub(incoming,outgoing))<.5,JSON.stringify({id,incoming,outgoing}));
   }
 });
