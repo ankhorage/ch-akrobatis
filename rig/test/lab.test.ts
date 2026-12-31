@@ -12,10 +12,10 @@ test('new keyframe samples unwrapped values without altering the reference',()=>
   assert.throws(()=>insertKeyframe(clip,1.3),/ausserhalb/);
 });
 test('joint edits create a track at the playhead, preserve base values and produce real rig poses',()=>{
-  const clip=setJointKeyframe(headspin,.3,'kneeL','flexion',70);
-  assert.deepEqual(clip.matrix,[[0,0,100],[.3,90,70],[1.2,360,100]]);
-  assert.equal(authoredAngle(clip,.3,'kneeL','flexion'),70);
-  assert.equal(previewAt(clip,.3).result.pose.joints.kneeL.flexion,70);
+  const clip=setJointKeyframe(headspin,.3,'kneeL','flexion',90);
+  assert.deepEqual(clip.matrix,[[0,0,70],[.3,90,90],[1.2,360,70]]);
+  assert.equal(authoredAngle(clip,.3,'kneeL','flexion'),90);
+  assert.equal(previewAt(clip,.3).result.pose.joints.kneeL.flexion,90);
   assert.ok(length(sub(previewAt(clip,.3).result.markers.crown,ZERO))<1e-9);
   const next=setJointKeyframe(clip,.3,'kneeL','flexion',80);
   assert.equal(next.channels.length,2);

@@ -21,7 +21,7 @@ const axes:readonly Vec3[]=[[1,0,0],[0,1,0],[0,0,1]];
 const rootTracks:MotionChannel[]=[...[0,1,2].map(a=>({kind:'rootPosition' as const,axis:a as 0|1|2})),...(['world','local'] as const).flatMap(space=>axes.map(axis=>({kind:'rootRotation' as const,space,axis})))];
 const addRow=el<HTMLButtonElement>('add-row');
 let clip:MotionClip=headspin,time=0,playing=false,mode:ViewMode='mascot',selected='hipL';
-let camera:Camera={yaw:-22,pitch:18},raf=0,lastStamp=0;
+let camera:Camera={yaw:0,pitch:0},raf=0,lastStamp=0;
 let controls:{name:string;input:HTMLInputElement;value:HTMLOutputElement}[]=[];
 let matrixRows:HTMLTableRowElement[]=[];
 const timeLabel=(t:number)=>t.toFixed(3);
