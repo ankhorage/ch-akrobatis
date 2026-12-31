@@ -1,0 +1,7 @@
+{
+  "kind": "website",
+  "purpose": "Make reusable, renderer-independent breakdance motions available in a web motion lab.",
+  "schemaVersion": 1,
+  "summary": "Breakdance motion rig and public website",
+  "title": "Akrobatis"
+}
