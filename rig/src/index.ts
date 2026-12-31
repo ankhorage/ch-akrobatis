@@ -9,4 +9,4 @@ export { solveIK } from './ik.ts';
 export type { IKTarget,IKOptions,IKResult } from './ik.ts';
 export { defineMotion,sampleMotion,evaluateMotion } from './motion.ts';
 export type { MotionChannel,MotionContact,MotionDefinition,MotionClip,MotionSample,MotionResult } from './motion.ts';
-export { headspin, nineteenNinety, referenceMoves } from './moves/index.ts';
+export { headspin, nineteenNinety, flare, referenceMoves } from './moves/index.ts';
