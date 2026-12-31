@@ -5,3 +5,8 @@ export { constrainPose, evaluatePose, placeMarker } from './kinematics.ts';
 export { axisAngle, multiply, rotate, normalize, compose, IDENTITY, ZERO, X,Y,Z, add,sub,scale,length,dot,cross } from './math.ts';
 export type { Vec3,Quaternion,Transform } from './math.ts';
 export type { Channel,JointConstraint,JointDefinition,MarkerDefinition,RigDefinition,JointAngles,Pose,ConstrainedPose,LimitAdjustment,PoseResult } from './types.ts';
+export { solveIK } from './ik.ts';
+export type { IKTarget,IKOptions,IKResult } from './ik.ts';
+export { defineMotion,sampleMotion,evaluateMotion } from './motion.ts';
+export type { MotionChannel,MotionContact,MotionDefinition,MotionClip,MotionSample,MotionResult } from './motion.ts';
+export { headspin } from './moves/headspin.ts';
