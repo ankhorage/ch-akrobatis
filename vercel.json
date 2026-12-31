@@ -1,5 +1,5 @@
 {
-  "installCommand": "npm ci --prefix rig",
-  "buildCommand": "npm run build:site --prefix rig",
+  "installCommand": "bun install --frozen-lockfile",
+  "buildCommand": "bun run build",
   "outputDirectory": "dist"
 }
