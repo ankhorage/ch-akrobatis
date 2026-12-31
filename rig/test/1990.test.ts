@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { airflare, headspinPencil, halos, nutcrackers, barrelMills, headspinBall, headmills, backspinOpen, backspinPack, twoThousand, axisAngle, evaluateMotion, flare, headspin, humanoidRig, length, nineteenNinety, referenceMoves, rotate, sub, Y, Z, ZERO } from '../src/index.ts';
+import { airflare, headspinPencil, headspinBall, backspinOpen, backspinPack, twoThousand, axisAngle, evaluateMotion, flare, headspin, humanoidRig, length, nineteenNinety, referenceMoves, rotate, sub, Y, Z, ZERO } from '../src/index.ts';
 import type { Vec3 } from '../src/index.ts';
 const near=(a:Vec3,b:Vec3,tolerance=1e-8)=>assert.ok(length(sub(a,b))<tolerance,JSON.stringify({a,b}));
 
 test('the reference catalogue exposes distinct immutable clips on the same rig',()=>{
-  assert.deepEqual(referenceMoves.map(move=>move.id),['headspin','1990','flare','airflare','2000','backspin-open','backspin-pack','headspin-ball','headmills','nutcrackers','barrel-mills','halos','headspin-pencil']);
+  assert.deepEqual(referenceMoves.map(move=>move.id),['headspin','1990','flare','airflare','2000','backspin-open','backspin-pack','headspin-ball','headspin-pencil']);
   assert.equal(referenceMoves[0],headspin);
   assert.equal(referenceMoves[1],nineteenNinety);
   assert.equal(referenceMoves[2],flare);
@@ -14,11 +14,7 @@ test('the reference catalogue exposes distinct immutable clips on the same rig',
   assert.equal(referenceMoves[5],backspinOpen);
   assert.equal(referenceMoves[6],backspinPack);
   assert.equal(referenceMoves[7],headspinBall);
-  assert.equal(referenceMoves[8],headmills);
-  assert.equal(referenceMoves[9],nutcrackers);
-  assert.equal(referenceMoves[10],barrelMills);
-  assert.equal(referenceMoves[11],halos);
-  assert.equal(referenceMoves[12],headspinPencil);
+  assert.equal(referenceMoves[8],headspinPencil);
   assert.ok(Object.isFrozen(referenceMoves));
   assert.ok(referenceMoves.every(move=>move.rigId===humanoidRig.id));
 });
