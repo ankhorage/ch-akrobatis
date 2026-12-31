@@ -6,7 +6,8 @@
   "exports": "./src/index.ts",
   "scripts": {
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p lab/tsconfig.json --noEmit",
+    "build:site": "tsc -p lab/tsconfig.json && node lab/build-site.mjs"
   },
   "engines": {
     "node": ">=24"

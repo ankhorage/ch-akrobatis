@@ -83,3 +83,13 @@ From this directory: `npm ci`, `npm run typecheck`, `npm test` (Node 24+ for loc
 The core has zero runtime dependencies. TypeScript is source; consumers may compile it using their own platform toolchain.
 
 The channel ranges are **engineering defaults for a stylized character**, not individualized clinical ROM or a physiological model. Range-of-motion reference: [CDC Normal Joint Range of Motion Study](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html). The shoulder girdle is simplified; coupled swing is enforced per joint, but inter-joint coupling, self-collision, dynamic balance, acceleration, force constraints and orientation targets are not yet part of this rig. The solver does not guarantee a global solution or automatically smooth between different contact windows. The existing GIF does not depend on this package; the new skeleton and authored Headspin pose are not yet visually fitted to the approved logo.
+
+## Motion Lab
+
+The browser editor is an adapter under `lab/`, not part of the rig API. It projects the evaluated 3D joint and marker transforms onto an orbitable canvas with pictogram and skeleton views, contact residuals, a playback clock, scrubbing and speed controls. All actual poses use `evaluateMotion`; the editor does not implement a second kinematic model.
+
+- Select a joint and move a slider to insert or update its channel at the current playhead time. Previously unanimated channels inherit their base pose value in the other keyframes.
+- Edit matrix cells directly, insert/delete intermediate keyframes, and add/remove root translation/rotation tracks. Editing the terminal time also moves contact ends that were attached to that endpoint. The terminal keyframe can be inspected even when playback loops.
+- Load/save a move definition as JSON using the canonical matrix format. Changes are local to the editor until exported; the reference Headspin and homepage assets remain unchanged. Contact targets and other clip properties can be authored in the JSON definition.
+
+From `rig/`: `npm ci`, `npm run typecheck`, `npm test`, `npm run build:site`. The build compiles the existing TypeScript with rewritten relative imports, copies the static homepage and public root assets unchanged, and writes `../dist/lab/index.html` plus modules and CSS. Serve `../dist` with any static HTTP server; Vercel uses the same build from the repository root. The editor is at `/lab/index.html`. It respects the system color scheme and starts paused. No runtime package is added to the core or lab.
