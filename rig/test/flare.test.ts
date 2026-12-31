@@ -95,3 +95,16 @@ test('Flare joins the loop with matching one-sided joint velocities',()=>{
     assert.ok(length(sub(incoming,outgoing))<.5,JSON.stringify({id,incoming,outgoing}));
   }
 });
+
+test('Flare distributes the fast leg sweep around the wrap without a velocity spike',()=>{
+  const dt=1/120;
+  for(let i=-6;i<6;i++){
+    const a=evaluateMotion(rig,flare,i*dt).result;
+    const b=evaluateMotion(rig,flare,(i+1)*dt).result;
+    for(const side of ['L','R']){
+      const id='ankle'+side;
+      const speed=length(sub(b.joints[id].position,a.joints[id].position))/dt;
+      assert.ok(speed<18.5,JSON.stringify({time:i*dt,id,speed}));
+    }
+  }
+});

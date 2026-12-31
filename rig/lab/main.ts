@@ -28,6 +28,8 @@ let clip:MotionClip=headspin,time=0,playing=false,mode:ViewMode='mascot',selecte
 let camera:Camera={yaw:0,pitch:0},raf=0,lastStamp=0;
 let controls:{name:string;input:HTMLInputElement;value:HTMLOutputElement}[]=[];
 let matrixRows:HTMLTableRowElement[]=[];
+let contactClip:MotionClip|undefined;
+const contactValues=new Map<string,HTMLSpanElement>();
 const timeLabel=(t:number)=>t.toFixed(3);
 const moveLabels:Readonly<Record<string,string>>={'headspin-pencil':'Pencil Headspin','backspin-open':'Backspin offen','backspin-pack':'Backspin Päckli'};
 const moveTitle=(id:string)=>moveLabels[id]??id.split('-').map(word=>word.charAt(0).toUpperCase()+word.slice(1)).join(' ');
@@ -81,16 +83,29 @@ function render(){
   status.textContent=frame.ik?(frame.ik.converged?'Kontakt fixiert':'IK-Ziel nicht erreicht'):'Kein aktiver Kontakt';
   status.removeAttribute('data-ok');
   if(frame.ik)status.dataset.ok=String(frame.ik.converged);
-  const state=el('contact-state');state.replaceChildren();
-  if(frame.ik){
-    for(const r of frame.ik.residuals){
+  // Keep one row per declared marker throughout playback. Switching from
+  // one to two active contacts must not change the inspector's dimensions.
+  if(contactClip!==clip){
+    contactClip=clip;
+    const state=el('contact-state');
+    state.replaceChildren();contactValues.clear();
+    for(const marker of new Set((clip.contacts??[]).map(c=>c.marker))){
       const row=document.createElement('div');row.className='contact-item';
-      const name=document.createElement('span');name.textContent=r.target.marker??r.target.joint;
-      const distance=document.createElement('span');distance.textContent=r.distance.toFixed(5);
-      distance.className=r.distance<=(clip.contactIK?.tolerance??.0001)?'good':'bad';
-      row.append(name,distance);state.append(row);
+      const name=document.createElement('span');name.textContent=marker;
+      const value=document.createElement('span');
+      row.append(name,value);state.append(row);contactValues.set(marker,value);
     }
-  }else{const p=document.createElement('p');p.className='hint';p.textContent='In diesem Frame sind keine Kontakte aktiv.';state.append(p);}
+    if(!contactValues.size){
+      const p=document.createElement('p');p.className='hint';p.textContent='Keine fixierten Kontakte in diesem Move.';state.append(p);
+    }
+  }
+  for(const [marker,value] of contactValues){
+    const residual=frame.ik?.residuals.find(r=>r.target.marker===marker);
+    const label=residual?residual.distance.toFixed(5):'inaktiv';
+    const tone=residual?(residual.distance<=(clip.contactIK?.tolerance??.0001)?'good':'bad'):'inactive';
+    if(value.textContent!==label)value.textContent=label;
+    if(value.className!==tone)value.className=tone;
+  }
   for(const control of controls){
     const requested=authoredAngle(clip,time,selected,control.name);
     const applied=pose.pose.joints[selected][control.name];

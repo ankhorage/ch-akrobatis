@@ -61,8 +61,11 @@ canvas:active{cursor:grabbing}
 .camera-row{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
 .view-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .view-buttons button{padding:7px 6px;font-size:12px}
+#contact-state{block-size:5rem;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain}
+#contact-state .hint{margin-top:0}
 .contact-item{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:7px 0}
 .contact-item span:last-child{font-variant-numeric:tabular-nums}
+.contact-item .inactive{color:var(--muted)}
 .contact-item .good{color:var(--accent)}.contact-item .bad{color:var(--error)}
 .matrix-panel{margin-top:16px}
 .matrix-bar{padding:18px}
