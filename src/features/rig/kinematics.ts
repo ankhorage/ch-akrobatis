@@ -1,6 +1,3 @@
-import { add, compose, IDENTITY, multiply, normalize, rotate, sub, vector, ZERO } from './math.ts';
-import type { Vec3, Transform } from './math.ts';
-import { channels, constrainAngles, jointRotation } from './constraints.ts';
 import type {
   ConstrainedPose,
   JointAngles,
@@ -10,16 +7,20 @@ import type {
   RigDefinition,
 } from '../../types/rig.ts';
 
+import { channels, constrainAngles, jointRotation } from './constraints.ts';
+import { add, compose, IDENTITY, multiply, normalize, rotate, sub, vector, ZERO } from './math.ts';
+import type { Transform, Vec3 } from './math.ts';
+
 /** Invalid inputs fail explicitly; valid out-of-range angles are projected
  * into the allowed region and every changed channel is reported. */
 export function constrainPose(
   rig: RigDefinition,
   input: Pose = {},
-): { pose: ConstrainedPose; adjustments: readonly LimitAdjustment[] } {
+): { adjustments: readonly LimitAdjustment[]; pose: ConstrainedPose } {
   const known = new Set(rig.joints.map((j) => j.id));
   for (const key of Object.keys(input.joints ?? {}))
     if (!known.has(key)) throw new RangeError('unknown joint: ' + key);
-  const values: Record<string, JointAngles> = Object.create(null);
+  const values = Object.create(null) as Record<string, JointAngles>;
   const adjustments: LimitAdjustment[] = [];
   for (const j of rig.joints) {
     const requested = input.joints?.[j.id] ?? {};
@@ -47,7 +48,7 @@ export function constrainPose(
  * bone lengths are invariant. No dependencies on graphics, clock or platform. */
 export function evaluatePose(rig: RigDefinition, input: Pose = {}): PoseResult {
   const { pose, adjustments } = constrainPose(rig, input);
-  const world: Record<string, Transform> = Object.create(null);
+  const world = Object.create(null) as Record<string, Transform>;
   for (const j of rig.joints) {
     if (j.parent === null) {
       world[j.id] = pose.root;
@@ -59,7 +60,7 @@ export function evaluatePose(rig: RigDefinition, input: Pose = {}): PoseResult {
     );
     world[j.id] = compose(world[j.parent], { position: j.offset, rotation: localRotation });
   }
-  const markers: Record<string, Vec3> = Object.create(null);
+  const markers = Object.create(null) as Record<string, Vec3>;
   for (const m of rig.markers) {
     const t = world[m.joint];
     markers[m.id] = add(t.position, rotate(t.rotation, m.offset));
@@ -74,9 +75,10 @@ export function placeMarker(
   marker: string,
   target: Vec3,
 ): ConstrainedPose {
-  const result = evaluatePose(rig, input),
-    p = result.markers[marker];
-  if (!p) throw new RangeError('unknown marker: ' + marker);
+  const result = evaluatePose(rig, input);
+  const entry = Object.entries(result.markers).find(([id]) => id === marker);
+  if (!entry) throw new RangeError('unknown marker: ' + marker);
+  const [, p] = entry;
   return {
     root: {
       ...result.pose.root,

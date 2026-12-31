@@ -1,12 +1,12 @@
 {
-  "extends": "../tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "noEmit": false,
     "noEmitOnError": true,
+    "outDir": "../dist/lab/modules",
     "rewriteRelativeImportExtensions": true,
-    "rootDir": "..",
-    "outDir": "../dist/lab/modules"
+    "rootDir": ".."
   },
+  "extends": "../tsconfig.json",
   "include": ["./*.ts", "../src/**/*.ts"]
 }

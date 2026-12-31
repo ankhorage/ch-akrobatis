@@ -1,5 +1,5 @@
-import { humanoidRig } from '../rig/humanoid.ts';
 import { defineMotion } from '../motion/motion.ts';
+import { humanoidRig } from '../rig/humanoid.ts';
 
 /**
  * Stable Ninety (1990) from 1990.mov, 2.01–2.35s: one full turn after
@@ -28,9 +28,9 @@ export const nineteenNinety = defineMotion(humanoidRig, {
       toeR: { extension: -10 },
       clavicleR: { elevation: 34.99815494079239, protraction: -0.20535742085099157 },
       shoulderR: {
-        flexion: 1.394290886931054,
         abduction: 154.9937287535293,
         axialRotation: 47.392722195230135,
+        flexion: 1.394290886931054,
       },
       forearmR: { pronation: 44.95539594235707 },
       wristR: { flexion: -74.99960856791438, deviation: -0.09692442082294185 },
@@ -42,18 +42,18 @@ export const nineteenNinety = defineMotion(humanoidRig, {
       },
       elbowL: { flexion: 125.3969019317925 },
       forearmL: { pronation: -19.99986347095576 },
-      wristL: { flexion: 10, deviation: 0 },
+      wristL: { deviation: 0, flexion: 10 },
       elbowR: { flexion: 0 },
     },
   },
   channels: [
     { kind: 'rootRotation', axis: [0, 1, 0], space: 'world' },
-    { kind: 'joint', joint: 'hipL', channel: 'flexion' },
-    { kind: 'joint', joint: 'hipL', channel: 'abduction' },
-    { kind: 'joint', joint: 'hipR', channel: 'flexion' },
-    { kind: 'joint', joint: 'hipR', channel: 'abduction' },
-    { kind: 'joint', joint: 'kneeL', channel: 'flexion' },
-    { kind: 'joint', joint: 'kneeR', channel: 'flexion' },
+    { channel: 'flexion', joint: 'hipL', kind: 'joint' },
+    { channel: 'abduction', joint: 'hipL', kind: 'joint' },
+    { channel: 'flexion', joint: 'hipR', kind: 'joint' },
+    { channel: 'abduction', joint: 'hipR', kind: 'joint' },
+    { channel: 'flexion', joint: 'kneeL', kind: 'joint' },
+    { channel: 'flexion', joint: 'kneeR', kind: 'joint' },
   ],
   matrix: [
     // seconds, turn, left and right hip flexion/adduction, knee flexion

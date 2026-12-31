@@ -1,6 +1,6 @@
+import { defineMotion } from '../motion/motion.ts';
 import { humanoidRig } from '../rig/humanoid.ts';
 import { axisAngle, X, Y } from '../rig/math.ts';
-import { defineMotion } from '../motion/motion.ts';
 
 /** Backspin with open arms, alternating extended leg sweeps and a curled torso.
  * The upper back is the support pivot; the limbs stay off the floor. */
@@ -25,14 +25,14 @@ export const backspinOpen = defineMotion(humanoidRig, {
   },
   channels: [
     { kind: 'rootRotation', axis: Y, space: 'world' },
-    { kind: 'joint', joint: 'hipL', channel: 'flexion' },
-    { kind: 'joint', joint: 'kneeL', channel: 'flexion' },
-    { kind: 'joint', joint: 'hipR', channel: 'flexion' },
-    { kind: 'joint', joint: 'kneeR', channel: 'flexion' },
-    { kind: 'joint', joint: 'shoulderL', channel: 'flexion' },
-    { kind: 'joint', joint: 'elbowL', channel: 'flexion' },
-    { kind: 'joint', joint: 'shoulderR', channel: 'flexion' },
-    { kind: 'joint', joint: 'elbowR', channel: 'flexion' },
+    { channel: 'flexion', joint: 'hipL', kind: 'joint' },
+    { channel: 'flexion', joint: 'kneeL', kind: 'joint' },
+    { channel: 'flexion', joint: 'hipR', kind: 'joint' },
+    { channel: 'flexion', joint: 'kneeR', kind: 'joint' },
+    { channel: 'flexion', joint: 'shoulderL', kind: 'joint' },
+    { channel: 'flexion', joint: 'elbowL', kind: 'joint' },
+    { channel: 'flexion', joint: 'shoulderR', kind: 'joint' },
+    { channel: 'flexion', joint: 'elbowR', kind: 'joint' },
   ],
   matrix: [
     [0, 0, 32, 20, 20, 32, 32, 14, 18, 18],
@@ -57,8 +57,8 @@ export const backspinPack = defineMotion(humanoidRig, {
       lumbar: { flexion: 25 },
       thorax: { flexion: 15 },
       neck: { flexion: 24 },
-      hipL: { flexion: 120, abduction: 7 },
-      hipR: { flexion: 120, abduction: 7 },
+      hipL: { abduction: 7, flexion: 120 },
+      hipR: { abduction: 7, flexion: 120 },
       kneeL: { flexion: 85 },
       kneeR: { flexion: 85 },
       ankleL: { dorsiflexion: -10 },
@@ -74,8 +74,8 @@ export const backspinPack = defineMotion(humanoidRig, {
       elbowR: { flexion: 93.9266 },
       forearmL: { pronation: 68.2928 },
       forearmR: { pronation: 68.2928 },
-      wristL: { flexion: 29.0936, deviation: 18.6305 },
-      wristR: { flexion: 29.0936, deviation: 18.6305 },
+      wristL: { deviation: 18.6305, flexion: 29.0936 },
+      wristR: { deviation: 18.6305, flexion: 29.0936 },
     },
   },
   channels: [{ kind: 'rootRotation', axis: Y, space: 'world' }],

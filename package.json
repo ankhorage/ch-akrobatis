@@ -1,8 +1,18 @@
 {
   "name": "@ankhorage/ch-akrobatis",
   "version": "0.1.0",
+  "description": "Akrobatis breakdance motion rig and public website",
+  "license": "MIT",
+  "homepage": "https://akrobatis.ch",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ankhorage/ch-akrobatis.git"
+  },
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "packageManager": "bun@1.4.5",
   "exports": "./src/index.ts",
   "scripts": {
@@ -19,9 +29,6 @@
     "test": "bun test",
     "typecheck": "tsc --noEmit && tsc -p lab/tsconfig.json --noEmit"
   },
-  "engines": {
-    "node": ">=24"
-  },
   "devDependencies": {
     "@ankhorage/ankh": "^0.13.70",
     "@ankhorage/devtools": "^4.0.80",
@@ -29,12 +36,5 @@
     "@types/bun": "^1.4.5",
     "@types/node": "26.6.12",
     "typescript": "7.1.2"
-  },
-  "description": "Akrobatis breakdance motion rig and public website",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/ankhorage/ch-akrobatis.git"
-  },
-  "homepage": "https://akrobatis.ch",
-  "license": "MIT"
+  }
 }

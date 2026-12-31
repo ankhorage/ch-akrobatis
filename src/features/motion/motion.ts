@@ -1,41 +1,41 @@
+import type { Pose, PoseResult, RigDefinition } from '../../types/rig.ts';
 import { channels } from '../rig/constraints.ts';
 import { solveIK } from '../rig/ik.ts';
 import type { IKOptions, IKResult, IKTarget } from '../rig/ik.ts';
 import { constrainPose, evaluatePose } from '../rig/kinematics.ts';
-import { axisAngle, finite, multiply, unit, vector } from '../rig/math.ts';
+import { axisAngle, finite, multiply, readAt, unit, vector } from '../rig/math.ts';
 import type { Vec3 } from '../rig/math.ts';
-import type { Pose, PoseResult, RigDefinition } from '../../types/rig.ts';
 
 type Interpolation = 'linear' | 'step';
 export type MotionChannel = Readonly<
   (
-    | { kind: 'joint'; joint: string; channel: string }
-    | { kind: 'rootPosition'; axis: 0 | 1 | 2 }
-    | { kind: 'rootRotation'; axis: Vec3; space: 'world' | 'local' }
+    | { axis: 0 | 1 | 2; kind: 'rootPosition' }
+    | { axis: Vec3; kind: 'rootRotation'; space: 'local' | 'world' }
+    | { channel: string; joint: string; kind: 'joint' }
   ) & { interpolation?: Interpolation }
 >;
 export type MotionContact = Readonly<{
+  from: number;
   marker: string;
   target: Vec3;
-  from: number;
   to: number;
   weight?: number;
 }>;
 export type MotionDefinition = Readonly<{
+  channels: readonly MotionChannel[];
   id: string;
   loop: boolean;
-  basePose?: Pose;
-  channels: readonly MotionChannel[];
   /** Each row is [seconds, ...channelValues]. Rotation channels are unwrapped degrees. */
   matrix: readonly (readonly number[])[];
-  contacts?: readonly MotionContact[];
+  basePose?: Pose;
   contactIK?: IKOptions;
+  contacts?: readonly MotionContact[];
 }>;
-export type MotionClip = MotionDefinition & Readonly<{ rigId: string; duration: number }>;
-export type MotionSample = Readonly<{ time: number; pose: Pose; contacts: readonly IKTarget[] }>;
+export type MotionClip = MotionDefinition & Readonly<{ duration: number; rigId: string }>;
+export type MotionSample = Readonly<{ contacts: readonly IKTarget[]; pose: Pose; time: number }>;
 export type MotionResult = Readonly<{
-  sample: MotionSample;
   result: PoseResult;
+  sample: MotionSample;
   ik?: IKResult;
 }>;
 
@@ -47,15 +47,17 @@ function freeze<T>(v: T): T {
   return v;
 }
 
-/** Validate a serializable motion matrix independently of any renderer or clock. */
-export function defineMotion(rig: RigDefinition, definition: MotionDefinition): MotionClip {
-  if (!definition.id) throw new TypeError('motion id is required');
-  if (typeof definition.loop !== 'boolean') throw new TypeError('motion loop must be boolean');
+/** Validate values even when a caller supplies untyped motion data. */
+function assertOneOf(value: unknown, allowed: readonly unknown[], message: string): void {
+  if (!allowed.includes(value)) throw new RangeError(message);
+}
+
+/** Validate channel identity, axes and column uniqueness. */
+function validateChannels(rig: RigDefinition, motionChannels: readonly MotionChannel[]): void {
   const names = new Set<string>();
-  for (const c of definition.channels) {
-    const interpolation = c.interpolation ?? 'linear';
-    if (interpolation !== 'linear' && interpolation !== 'step')
-      throw new RangeError('invalid interpolation');
+  for (const c of motionChannels) {
+    assertOneOf(c.interpolation ?? 'linear', ['linear', 'step'], 'invalid interpolation');
+    assertOneOf(c.kind, ['joint', 'rootPosition', 'rootRotation'], 'unknown motion channel kind');
     if (c.kind === 'joint') {
       const j = rig.joints.find((j) => j.id === c.joint);
       if (!j || !channels(j.constraint).some((ch) => ch.name === c.channel))
@@ -69,12 +71,15 @@ export function defineMotion(rig: RigDefinition, definition: MotionDefinition): 
       const key = JSON.stringify([c.kind, c.axis]);
       if (names.has(key)) throw new RangeError('duplicate root position axis');
       names.add(key);
-    } else if (c.kind === 'rootRotation') {
+    } else {
       unit(c.axis);
-      if (c.space !== 'world' && c.space !== 'local')
-        throw new RangeError('invalid rotation space');
-    } else throw new RangeError('unknown motion channel kind');
+      assertOneOf(c.space, ['world', 'local'], 'invalid rotation space');
+    }
   }
+}
+
+/** Return the validated matrix duration. */
+function validateMatrix(definition: MotionDefinition): number {
   if (definition.matrix.length < 2 || definition.matrix[0][0] !== 0)
     throw new RangeError('motion needs at least two rows starting at zero');
   let previous = -1;
@@ -83,12 +88,20 @@ export function defineMotion(rig: RigDefinition, definition: MotionDefinition): 
       throw new RangeError('motion row width does not match channels');
     for (const v of row) finite(v, 'motion value');
     if (row[0] <= previous) throw new RangeError('motion times must strictly increase');
-    previous = row[0];
+    [previous] = row;
   }
-  const duration = previous;
+  return previous;
+}
+
+/** Validate contact intervals and the authored solver options. */
+function validateContacts(
+  rig: RigDefinition,
+  definition: MotionDefinition,
+  duration: number,
+  basePose: Pose,
+): void {
   const contacts = definition.contacts ?? [];
-  for (let i = 0; i < contacts.length; i++) {
-    const c = contacts[i];
+  for (const [i, c] of contacts.entries()) {
     if (!rig.markers.some((m) => m.id === c.marker))
       throw new RangeError('unknown motion contact: ' + c.marker);
     vector(c.target, 'contact target');
@@ -103,7 +116,6 @@ export function defineMotion(rig: RigDefinition, definition: MotionDefinition): 
     if (contacts.slice(0, i).some((p) => p.marker === c.marker && p.from < c.to && c.from < p.to))
       throw new RangeError('overlapping contact for ' + c.marker);
   }
-  const basePose = definition.basePose ?? {};
   constrainPose(rig, basePose);
   if (contacts.length)
     solveIK(rig, basePose, [{ marker: contacts[0].marker, target: contacts[0].target }], {
@@ -116,6 +128,16 @@ export function defineMotion(rig: RigDefinition, definition: MotionDefinition): 
       definition.contactIK.maxIterations < 0)
   )
     throw new RangeError('invalid contact IK maxIterations');
+}
+
+/** Validate a serializable motion matrix independently of any renderer or clock. */
+export function defineMotion(rig: RigDefinition, definition: MotionDefinition): MotionClip {
+  if (!definition.id) throw new TypeError('motion id is required');
+  if (typeof definition.loop !== 'boolean') throw new TypeError('motion loop must be boolean');
+  validateChannels(rig, definition.channels);
+  const duration = validateMatrix(definition);
+  const basePose = definition.basePose ?? {};
+  validateContacts(rig, definition, duration, basePose);
   return freeze(
     JSON.parse(JSON.stringify({ ...definition, basePose, rigId: rig.id, duration })) as MotionClip,
   );
@@ -133,11 +155,11 @@ export function sampleMotion(clip: MotionClip, seconds: number): MotionSample {
     hi = rows.length - 1;
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
-    if (rows[mid][0] <= time) lo = mid;
+    if (readAt(rows, mid)[0] <= time) lo = mid;
     else hi = mid;
   }
-  const p = rows[lo],
-    q = rows[hi],
+  const p = readAt(rows, lo),
+    q = readAt(rows, hi),
     u = (time - p[0]) / (q[0] - p[0]);
   const rootPosition = [...(clip.basePose?.root?.position ?? [0, 0, 0])] as [
     number,

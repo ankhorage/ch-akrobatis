@@ -1,22 +1,23 @@
-import { headspin, headspinBall, headspinPencil } from './headspin.ts';
-import { nineteenNinety } from './1990.ts';
-import { flare } from './flare.ts';
-import { airflare } from './airflare.ts';
-import { twoThousand } from './2000.ts';
-import { backspinOpen, backspinPack } from './backspin.ts';
-import { windmill } from './windmill.ts';
 import type { MotionClip } from '../motion/motion.ts';
 
+import { nineteenNinety } from './1990.ts';
+import { twoThousand } from './2000.ts';
+import { airflare } from './airflare.ts';
+import { backspinOpen, backspinPack } from './backspin.ts';
+import { flare } from './flare.ts';
+import { headspin, headspinBall, headspinPencil } from './headspin.ts';
+import { windmill } from './windmill.ts';
+
 export {
-  headspin,
-  nineteenNinety,
-  flare,
   airflare,
-  twoThousand,
   backspinOpen,
   backspinPack,
+  flare,
+  headspin,
   headspinBall,
   headspinPencil,
+  nineteenNinety,
+  twoThousand,
   windmill,
 };
 /** Canonical, immutable reference clips; consumers need no move-specific logic. */

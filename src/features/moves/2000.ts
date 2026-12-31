@@ -1,6 +1,7 @@
-import { humanoidRig } from '../rig/humanoid.ts';
-import { Y } from '../rig/math.ts';
 import { defineMotion } from '../motion/motion.ts';
+import { humanoidRig } from '../rig/humanoid.ts';
+
+import { sideChannels, worldYawChannel } from './constants/channels.ts';
 
 /** 2000: the sustained two-palm rotation in the supplied 14.17.19 screen
  * recording, from approximately 5.50–6.875s in the slow sequence.
@@ -45,17 +46,7 @@ export const twoThousand = defineMotion(humanoidRig, {
       toeR: { extension: -10 },
     },
   },
-  channels: [
-    { kind: 'rootRotation', axis: Y, space: 'world' },
-    { kind: 'joint', joint: 'hipL', channel: 'flexion' },
-    { kind: 'joint', joint: 'hipL', channel: 'abduction' },
-    { kind: 'joint', joint: 'hipL', channel: 'axialRotation' },
-    { kind: 'joint', joint: 'kneeL', channel: 'flexion' },
-    { kind: 'joint', joint: 'hipR', channel: 'flexion' },
-    { kind: 'joint', joint: 'hipR', channel: 'abduction' },
-    { kind: 'joint', joint: 'hipR', channel: 'axialRotation' },
-    { kind: 'joint', joint: 'kneeR', channel: 'flexion' },
-  ],
+  channels: [worldYawChannel, ...sideChannels.L.leg, ...sideChannels.R.leg],
   // Back -> profile -> front -> opposite profile -> back; matched seam tangents.
   matrix: [
     [0, 180, 6, -3, -14, 8, 7, -2, -16, 9],

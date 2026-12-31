@@ -1,6 +1,7 @@
+import type { Channel, JointAngles, JointConstraint } from '../../types/rig.ts';
+
 import { add, axisAngle, finite, IDENTITY, multiply, rotationVector, scale } from './math.ts';
 import type { Quaternion } from './math.ts';
-import type { Channel, JointAngles, JointConstraint } from '../../types/rig.ts';
 
 export function channels(constraint: JointConstraint): readonly Channel[] {
   switch (constraint.kind) {

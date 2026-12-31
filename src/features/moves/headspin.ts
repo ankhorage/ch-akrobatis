@@ -1,6 +1,8 @@
+import { defineMotion } from '../motion/motion.ts';
 import { humanoidRig } from '../rig/humanoid.ts';
 import { axisAngle, Y, Z } from '../rig/math.ts';
-import { defineMotion } from '../motion/motion.ts';
+
+import { sideChannels, spineChannels, worldYawChannel } from './constants/channels.ts';
 
 /** Coast from the supplied headspin.mov "Result" segment (17.56-18.18 s).
  * Frames 83..93 at 16 fps show one turn, after the hand-assisted entry:
@@ -43,27 +45,13 @@ export const headspin = defineMotion(humanoidRig, {
     },
   },
   channels: [
-    { kind: 'rootRotation', axis: Y, space: 'world' },
-    { kind: 'joint', joint: 'lumbar', channel: 'flexion' },
-    { kind: 'joint', joint: 'lumbar', channel: 'sideBend' },
-    { kind: 'joint', joint: 'neck', channel: 'flexion' },
-    { kind: 'joint', joint: 'neck', channel: 'sideBend' },
-    { kind: 'joint', joint: 'hipL', channel: 'flexion' },
-    { kind: 'joint', joint: 'hipL', channel: 'abduction' },
-    { kind: 'joint', joint: 'hipL', channel: 'axialRotation' },
-    { kind: 'joint', joint: 'kneeL', channel: 'flexion' },
-    { kind: 'joint', joint: 'hipR', channel: 'flexion' },
-    { kind: 'joint', joint: 'hipR', channel: 'abduction' },
-    { kind: 'joint', joint: 'hipR', channel: 'axialRotation' },
-    { kind: 'joint', joint: 'kneeR', channel: 'flexion' },
-    { kind: 'joint', joint: 'shoulderL', channel: 'flexion' },
-    { kind: 'joint', joint: 'shoulderL', channel: 'abduction' },
-    { kind: 'joint', joint: 'shoulderL', channel: 'axialRotation' },
-    { kind: 'joint', joint: 'elbowL', channel: 'flexion' },
-    { kind: 'joint', joint: 'shoulderR', channel: 'flexion' },
-    { kind: 'joint', joint: 'shoulderR', channel: 'abduction' },
-    { kind: 'joint', joint: 'shoulderR', channel: 'axialRotation' },
-    { kind: 'joint', joint: 'elbowR', channel: 'flexion' },
+    worldYawChannel,
+    ...spineChannels.lumbar.swing,
+    ...spineChannels.neck.swing,
+    ...sideChannels.L.leg,
+    ...sideChannels.R.leg,
+    ...sideChannels.L.arm,
+    ...sideChannels.R.arm,
   ],
   // Counteract lumbar balance corrections at the neck, keeping the head
   // axis vertical as the planted crown carries the entire turning figure.
@@ -97,8 +85,8 @@ export const headspinBall = defineMotion(humanoidRig, {
       thorax: { flexion: 15 },
       neck: { flexion: -35 },
       head: { flexion: -5 },
-      hipL: { flexion: 120, abduction: 7 },
-      hipR: { flexion: 120, abduction: 7 },
+      hipL: { abduction: 7, flexion: 120 },
+      hipR: { abduction: 7, flexion: 120 },
       kneeL: { flexion: 112 },
       kneeR: { flexion: 112 },
       ankleL: { dorsiflexion: -38 },
@@ -113,8 +101,8 @@ export const headspinBall = defineMotion(humanoidRig, {
       elbowR: { flexion: 91.9143408 },
       forearmL: { pronation: 68.7512063 },
       forearmR: { pronation: 68.7512063 },
-      wristL: { flexion: 30.6207345, deviation: 17.1143884 },
-      wristR: { flexion: 30.6207345, deviation: 17.1143884 },
+      wristL: { deviation: 17.1143884, flexion: 30.6207345 },
+      wristR: { deviation: 17.1143884, flexion: 30.6207345 },
     },
   },
   channels: [{ kind: 'rootRotation', axis: Y, space: 'world' }],

@@ -10,13 +10,25 @@ export const Y: Vec3 = Object.freeze([0, 1, 0] as const);
 export const Z: Vec3 = Object.freeze([0, 0, 1] as const);
 const EPS = 1e-10;
 
+/*** Read a required array element, rejecting malformed rows or coordinates. */
+export function readAt<T>(values: readonly T[], index: number): T {
+  if (!Number.isInteger(index) || index < 0 || index >= values.length)
+    throw new RangeError('missing array element: ' + index);
+  const { [index]: value } = values;
+  if (value === undefined) throw new RangeError('missing array element: ' + index);
+  return value;
+}
+
 export function finite(value: number, name: string): number {
   if (!Number.isFinite(value)) throw new RangeError(name + ' must be finite');
   return value;
 }
+/** Check tuple lengths at the runtime API boundary. */
+function checkTuple(value: unknown, count: number, message: string): void {
+  if (!Array.isArray(value) || value.length !== count) throw new TypeError(message);
+}
 export function vector(v: Vec3, name = 'vector'): Vec3 {
-  if (!Array.isArray(v) || v.length !== 3)
-    throw new TypeError(name + ' must have three components');
+  checkTuple(v, 3, name + ' must have three components');
   return [finite(v[0], name), finite(v[1], name), finite(v[2], name)];
 }
 export function add(a: Vec3, b: Vec3): Vec3 {
@@ -44,8 +56,7 @@ export function unit(v: Vec3): Vec3 {
   return scale(a, 1 / n);
 }
 export function normalize(q: Quaternion): Quaternion {
-  if (!Array.isArray(q) || q.length !== 4)
-    throw new TypeError('quaternion must have four components');
+  checkTuple(q, 4, 'quaternion must have four components');
   const n = Math.hypot(...q.map((v) => finite(v, 'quaternion')));
   if (n < EPS) throw new RangeError('quaternion must be nonzero');
   return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];

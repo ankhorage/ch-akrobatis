@@ -1,59 +1,59 @@
+export { defineMotion, evaluateMotion, sampleMotion } from './features/motion/motion.ts';
+export type {
+  MotionChannel,
+  MotionClip,
+  MotionContact,
+  MotionDefinition,
+  MotionResult,
+  MotionSample,
+} from './features/motion/motion.ts';
+export {
+  airflare,
+  backspinOpen,
+  backspinPack,
+  flare,
+  headspin,
+  headspinBall,
+  headspinPencil,
+  nineteenNinety,
+  referenceMoves,
+  twoThousand,
+  windmill,
+} from './features/moves/index.ts';
+export { channels, constrainAngles, jointRotation } from './features/rig/constraints.ts';
 export { humanoidRig } from './features/rig/humanoid.ts';
-export { defineRig } from './features/rig/topology.ts';
-export { constrainAngles, channels, jointRotation } from './features/rig/constraints.ts';
+export { solveIK } from './features/rig/ik.ts';
+export type { IKOptions, IKResult, IKTarget } from './features/rig/ik.ts';
 export { constrainPose, evaluatePose, placeMarker } from './features/rig/kinematics.ts';
 export {
+  add,
   axisAngle,
-  multiply,
-  rotate,
-  normalize,
   compose,
+  cross,
+  dot,
   IDENTITY,
-  ZERO,
+  length,
+  multiply,
+  normalize,
+  rotate,
+  scale,
+  sub,
   X,
   Y,
   Z,
-  add,
-  sub,
-  scale,
-  length,
-  dot,
-  cross,
+  ZERO,
 } from './features/rig/math.ts';
-export type { Vec3, Quaternion, Transform } from './features/rig/math.ts';
+export type { Quaternion, Transform, Vec3 } from './features/rig/math.ts';
+export { defineRig } from './features/rig/topology.ts';
 export type {
   Channel,
+  ConstrainedPose,
+  JointAngles,
   JointConstraint,
   JointDefinition,
-  MarkerDefinition,
-  RigDefinition,
-  JointAngles,
-  Pose,
-  ConstrainedPose,
   LimitAdjustment,
+  MarkerDefinition,
+  Pose,
   PoseResult,
+  RigDefinition,
 } from './types/rig.ts';
-export { solveIK } from './features/rig/ik.ts';
-export type { IKTarget, IKOptions, IKResult } from './features/rig/ik.ts';
-export { defineMotion, sampleMotion, evaluateMotion } from './features/motion/motion.ts';
-export type {
-  MotionChannel,
-  MotionContact,
-  MotionDefinition,
-  MotionClip,
-  MotionSample,
-  MotionResult,
-} from './features/motion/motion.ts';
-export {
-  headspin,
-  nineteenNinety,
-  flare,
-  airflare,
-  twoThousand,
-  backspinOpen,
-  backspinPack,
-  headspinBall,
-  headspinPencil,
-  windmill,
-  referenceMoves,
-} from './features/moves/index.ts';

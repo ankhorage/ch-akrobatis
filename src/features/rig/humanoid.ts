@@ -1,11 +1,12 @@
-import { scale, X, Y, Z, ZERO } from './math.ts';
-import type { Vec3 } from './math.ts';
 import type {
   Channel,
   JointConstraint,
   JointDefinition,
   MarkerDefinition,
 } from '../../types/rig.ts';
+
+import { scale, X, Y, Z, ZERO } from './math.ts';
+import type { Vec3 } from './math.ts';
 import { defineRig } from './topology.ts';
 
 const neg = (v: Vec3): Vec3 => scale(v, -1);
@@ -46,7 +47,7 @@ const axial = (
   );
 const j = (
   id: string,
-  parent: string | null,
+  parent: null | string,
   offset: Vec3,
   constraint: JointConstraint = fixed,
 ): JointDefinition => ({ id, parent, offset, constraint });
