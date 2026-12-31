@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisAngle, evaluateMotion, flare, headspin, humanoidRig, length, nineteenNinety, referenceMoves, rotate, sub, Y, Z, ZERO } from '../src/index.ts';
+import { airflare, axisAngle, evaluateMotion, flare, headspin, humanoidRig, length, nineteenNinety, referenceMoves, rotate, sub, Y, Z, ZERO } from '../src/index.ts';
 import type { Vec3 } from '../src/index.ts';
 const near=(a:Vec3,b:Vec3,tolerance=1e-8)=>assert.ok(length(sub(a,b))<tolerance,JSON.stringify({a,b}));
 
 test('the reference catalogue exposes distinct immutable clips on the same rig',()=>{
-  assert.deepEqual(referenceMoves.map(move=>move.id),['headspin','1990','flare']);
+  assert.deepEqual(referenceMoves.map(move=>move.id),['headspin','1990','flare','airflare']);
   assert.equal(referenceMoves[0],headspin);
   assert.equal(referenceMoves[1],nineteenNinety);
   assert.equal(referenceMoves[2],flare);
+  assert.equal(referenceMoves[3],airflare);
   assert.ok(Object.isFrozen(referenceMoves));
   assert.ok(referenceMoves.every(move=>move.rigId===humanoidRig.id));
 });
