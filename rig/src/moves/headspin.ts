@@ -58,3 +58,23 @@ export const headspinBall=defineMotion(humanoidRig,{
   contacts:[{marker:'crown',target:[0,0,0],from:0,to:.36}],
   contactIK:{joints:[],allowRootTranslation:true},
 });
+
+/** Pencil Headspin: straight, nearly closed legs and outstretched arms,
+ * matching the vertical silhouette in the supplied reference. */
+export const headspinPencil=defineMotion(humanoidRig,{
+  id:'headspin-pencil',
+  loop:true,
+  basePose:{
+    root:{rotation:axisAngle(Z,180)},
+    joints:{
+      shoulderL:{abduction:90},shoulderR:{abduction:90},
+      elbowL:{flexion:8},elbowR:{flexion:8},
+      hipL:{abduction:-4},hipR:{abduction:-4},
+      ankleL:{dorsiflexion:-35},ankleR:{dorsiflexion:-35},
+    }
+  },
+  channels:[{kind:'rootRotation',axis:Y,space:'world'}],
+  matrix:[[0,0],[.42,360]],
+  contacts:[{marker:'crown',target:[0,0,0],from:0,to:.42}],
+  contactIK:{joints:[],allowRootTranslation:true},
+});
