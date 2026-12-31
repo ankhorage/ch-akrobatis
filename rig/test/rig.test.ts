@@ -19,7 +19,7 @@ const specimen:Pose={joints:{
 
 test('canonical topology, immutable model and neutral bilateral proportions',()=>{
   assert.equal(rig.root,'pelvis');
-  assert.equal(rig.joints.length,25);assert.equal(rig.markers.length,12);
+  assert.equal(rig.joints.length,25);assert.equal(rig.markers.length,13);
   assert.ok(Object.isFrozen(rig.joints[0].offset));
   const p=evaluatePose(rig);
   for(const j of rig.joints.filter(j=>j.id.endsWith('L'))){

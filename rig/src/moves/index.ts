@@ -2,8 +2,10 @@ import { headspin } from './headspin.ts';
 import { nineteenNinety } from './1990.ts';
 import { flare } from './flare.ts';
 import { airflare } from './airflare.ts';
+import { twoThousand } from './2000.ts';
+import { backspinOpen, backspinPack } from './backspin.ts';
 import type { MotionClip } from '../motion.ts';
 
-export { headspin, nineteenNinety, flare, airflare };
+export { headspin, nineteenNinety, flare, airflare, twoThousand, backspinOpen, backspinPack };
 /** Canonical, immutable reference clips; consumers need no move-specific logic. */
-export const referenceMoves:readonly MotionClip[]=Object.freeze([headspin,nineteenNinety,flare,airflare]);
+export const referenceMoves:readonly MotionClip[]=Object.freeze([headspin,nineteenNinety,flare,airflare,twoThousand,backspinOpen,backspinPack]);

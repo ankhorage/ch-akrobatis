@@ -31,10 +31,27 @@ test('Flare sweeps the leg straddle through all quadrants and lifts each non-sup
   for(let i=0;i<4;i++){
     const actual=[direction[i][0],0,direction[i][2]] as const;
     const expected=rotate(axisAngle(Y,40+90*i),Z);
-    assert.ok(dot(actual,expected)>.35,JSON.stringify({i,actual,expected}));
+    // Judge direction independently of the taller vertical kick.
+    assert.ok(length(actual)>.22&&dot(actual,expected)/length(actual)>.75,JSON.stringify({i,actual,expected}));
   }
   assert.ok(phase[1].markers.palmL[1]>.2);
   assert.ok(phase[3].markers.palmR[1]>.2);
+  // The active arm approaches full extension during each single-hand sweep.
+  assert.ok(phase[1].pose.joints.elbowR.flexion<30);
+  assert.ok(phase[3].pose.joints.elbowL.flexion<30);
+});
+test('Flare alternates a near-vertical high kick with a low forward leg over elevated hips',()=>{
+  const peaks=[0,flare.duration/2].map(t=>evaluateMotion(rig,flare,t).result);
+  for(const [i,p] of peaks.entries()){
+    const high=p.joints[i===0?'ankleL':'ankleR'].position;
+    const low=p.joints[i===0?'ankleR':'ankleL'].position;
+    const pelvis=p.joints.pelvis.position;
+    assert.ok(pelvis[1]>.25);
+    assert.ok(high[1]>p.markers.crown[1]+.25);
+    assert.ok(high[1]-low[1]>.6);
+    assert.ok(low[1]-pelvis[1]<.2);
+    assert.ok(Math.hypot(low[0]-pelvis[0],low[2]-pelvis[2])>.6);
+  }
 });
 test('Flare is continuous at the support switches and at the loop seam',()=>{
   for(const t of [0,.1,.7,.9,1.5]){
