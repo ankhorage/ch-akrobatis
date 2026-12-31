@@ -9,4 +9,4 @@ export { solveIK } from './ik.ts';
 export type { IKTarget,IKOptions,IKResult } from './ik.ts';
 export { defineMotion,sampleMotion,evaluateMotion } from './motion.ts';
 export type { MotionChannel,MotionContact,MotionDefinition,MotionClip,MotionSample,MotionResult } from './motion.ts';
-export { headspin, nineteenNinety, flare, airflare, twoThousand, backspinOpen, backspinPack, headspinBall, headmills, nutcrackers, barrelMills, halos, headspinPencil, referenceMoves } from './moves/index.ts';
+export { headspin, nineteenNinety, flare, airflare, twoThousand, backspinOpen, backspinPack, headspinBall, headspinPencil, referenceMoves } from './moves/index.ts';
