@@ -4,12 +4,23 @@ import { evaluateMotion, flare, humanoidRig, length, sub, add, scale, dot, axisA
 const rig=humanoidRig;
 test('Flare maintains alternating planted palms and airborne, straddled legs throughout its loop',()=>{
   const supportCounts=new Set<string>();
-  for(let i=0;i<=64;i++){
-    const time=flare.duration*i/64;
+  const pelvisHeights:number[]=[];
+  for(let i=0;i<=240;i++){
+    const time=flare.duration*i/240;
     const frame=evaluateMotion(rig,flare,time),p=frame.result;
     const contacts=frame.sample.contacts.map(t=>t.marker).sort().join(',');
     supportCounts.add(contacts);
     assert.ok(frame.ik?.converged,JSON.stringify({time,residuals:frame.ik?.residuals}));
+    pelvisHeights.push(p.joints.pelvis.position[1]);
+    // A point contact alone can converge while the hand intersects the floor.
+    for(const side of ['L','R']){
+      assert.ok(p.markers['fingertips'+side][1]>.005,JSON.stringify({time,side,fingertip:p.markers['fingertips'+side]}));
+      if(frame.sample.contacts.some(c=>c.marker==='palm'+side)){
+        const normal=rotate(p.joints['hand'+side].rotation,Z);
+        assert.ok(normal[1]<-Math.cos(8*Math.PI/180),JSON.stringify({time,side,normal}));
+        assert.ok(p.pose.joints['elbow'+side].flexion<30,JSON.stringify({time,side,elbow:p.pose.joints['elbow'+side].flexion}));
+      }
+    }
     for(const r of frame.ik!.residuals) assert.ok(r.distance<=.0005,JSON.stringify({time,r}));
     for(const id of ['pelvis','head','elbowL','elbowR','wristL','wristR','handL','handR','ankleL','ankleR']){
       assert.ok(p.joints[id].position[1]>=-.002,JSON.stringify({time,id,p:p.joints[id].position}));
@@ -24,6 +35,7 @@ test('Flare maintains alternating planted palms and airborne, straddled legs thr
     }
   }
   assert.deepEqual(supportCounts,new Set(['palmL,palmR','palmR','palmL']));
+  assert.ok(Math.max(...pelvisHeights)-Math.min(...pelvisHeights)>.12,'pelvis rises during single-hand sweeps');
 });
 test('Flare sweeps the leg straddle through all quadrants and lifts each non-supporting hand',()=>{
   const phase=[0,.4,.8,1.2].map(t=>evaluateMotion(rig,flare,t).result);
