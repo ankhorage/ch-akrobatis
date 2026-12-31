@@ -13,7 +13,7 @@ test('Windmill rolls through changing floor supports with raised hips and an air
     const {result:p}=evaluateMotion(rig,windmill,time);
     const support=supports.reduce((a,b)=>p.markers[a][1]<p.markers[b][1]?a:b);
     lowest.add(support);
-    assert.ok(p.markers[support][1]<.09,JSON.stringify({time,support,height:p.markers[support][1]}));
+    assert.ok(p.markers[support][1]<.055,JSON.stringify({time,support,height:p.markers[support][1]}));
     assert.ok(p.joints.head.position[1]>.12,JSON.stringify({time,head:p.joints.head.position}));
     const hipHeight=p.joints.pelvis.position[1];
     highestHip=Math.max(highestHip,hipHeight);
@@ -27,7 +27,7 @@ test('Windmill rolls through changing floor supports with raised hips and an air
     }
     for(const s of ['L','R']){
       assert.ok(p.markers['toeTip'+s][1]>.015);
-      assert.ok(p.pose.joints['knee'+s].flexion<=38.0001);
+      assert.ok(p.pose.joints['knee'+s].flexion<=40.0001);
     }
     const a=p.joints.ankleL.position,b=p.joints.ankleR.position;
     largestScissor=Math.max(largestScissor,Math.abs(a[1]-b[1]));
@@ -35,12 +35,12 @@ test('Windmill rolls through changing floor supports with raised hips and an air
     assert.equal(p.adjustments.length,0);
   }
   assert.ok(lowest.has('upperBack')&&lowest.has('shoulderSideL')&&lowest.has('shoulderSideR'));
-  assert.ok(lowest.has('palmL')||lowest.has('palmR'));
+  assert.ok(lowest.has('palmL')&&lowest.has('palmR'));
   assert.ok(highestHip-lowestHip>.15);
   assert.ok(largestScissor>.6);
 });
 
-test('Windmill completes three axial rolls in the reference recurrence and closes its loop',()=>{
+test('Windmill completes two axial rolls in the reference recurrence and closes its loop',()=>{
   const first=evaluateMotion(rig,windmill,0).result;
   let state:'back'|'front'='back',backPasses=0,frontPasses=0;
   for(let i=0;i<=480;i++){
@@ -53,13 +53,13 @@ test('Windmill completes three axial rolls in the reference recurrence and close
     if(chestUp<-.5&&state==='back'){state='front';frontPasses++;}
     if(chestUp>.5&&state==='front'){state='back';backPasses++;}
   }
-  assert.equal(backPasses,3,JSON.stringify({backPasses,frontPasses}));
-  assert.equal(frontPasses,3,JSON.stringify({backPasses,frontPasses}));
+  assert.equal(backPasses,2,JSON.stringify({backPasses,frontPasses}));
+  assert.equal(frontPasses,2,JSON.stringify({backPasses,frontPasses}));
   const last=evaluateMotion(rig,windmill,windmill.duration-1e-8).result;
   for(const j of rig.joints)assert.ok(length(sub(first.joints[j.id].position,last.joints[j.id].position))<2e-6,JSON.stringify({joint:j.id}));
-  assert.equal(windmill.duration,2.4);
-  assert.ok(Math.abs(windmill.matrix.at(-1)![4]-windmill.matrix[0][4]-360)<1e-5);
-  assert.ok(Math.abs(windmill.matrix.at(-1)![6]-windmill.matrix[0][6]+1080)<1e-5);
+  assert.equal(windmill.duration,2.6);
+  assert.ok(Math.abs(windmill.matrix.at(-1)![4]-windmill.matrix[0][4]+360)<1e-5);
+  assert.ok(Math.abs(windmill.matrix.at(-1)![6]-windmill.matrix[0][6]-720)<1e-5);
 });
 
 test('Windmill matches incoming and outgoing joint velocities across the loop seam',()=>{
@@ -73,4 +73,22 @@ test('Windmill matches incoming and outgoing joint velocities across the loop se
     const jump=length(sub(outgoing,incoming))/dt;
     assert.ok(jump<.7,JSON.stringify({joint:j.id,jump}));
   }
+});
+
+test('Windmill follows the reference support sequence twice and returns along its root path',()=>{
+  const phases:[[number,string],...Array<[number,string]>]=[
+    [0,'upperBack'],[.35,'shoulderSideR'],[.75,'palmR'],[.95,'palmL'],
+    [1.2,'shoulderSideL'],[1.5,'upperBack'],[1.75,'shoulderSideR'],
+    [2,'palmR'],[2.15,'palmL'],[2.45,'shoulderSideL'],
+  ];
+  const start=evaluateMotion(rig,windmill,0).result;
+  for(const [time,expected] of phases){
+    const p=evaluateMotion(rig,windmill,time).result;
+    const support=supports.reduce((a,b)=>p.markers[a][1]<p.markers[b][1]?a:b);
+    assert.equal(support,expected,JSON.stringify({time,support}));
+  }
+  const front=evaluateMotion(rig,windmill,.75).result;
+  const displacement=sub(front.joints.pelvis.position,start.joints.pelvis.position);
+  assert.ok(Math.hypot(displacement[0],displacement[2])>.06);
+  assert.deepEqual(windmill.matrix.at(-1)!.slice(1,4),windmill.matrix[0].slice(1,4));
 });
