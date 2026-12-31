@@ -41,6 +41,7 @@ const result = evaluatePose(humanoidRig, positioned);
 | `motion.ts` | Immutable motion matrix definitions, time sampling and contact evaluation |
 | `moves/headspin.ts` | Crown-supported reference motion |
 | `moves/1990.ts` | Palm-supported reference motion with animated leg channels |
+| `moves/flare.ts` | Straddled leg sweep with alternating palm support |
 | `moves/index.ts` | Canonical reference clip catalogue |
 | `index.ts` | Public API |
 
@@ -77,7 +78,7 @@ const custom = defineMotion(humanoidRig, {
 const bent = evaluateMotion(humanoidRig, custom, 0.5);
 ```
 
-The reference Headspin has an asymmetric profile pose fitted to the original Akrobatis pictogram: a tilted torso, a counter-tilted neck that keeps the head vertical, an outward folded left leg, a nearly straight right leg and opposed arm bends. One 360° world-Y rotation per 1.2 seconds and a fixed crown contact at the origin drive the movement. IK translates its locked articulated pose to maintain that contact. The 1990 reference uses a straight right support arm, flat right palm fixed at the origin, one world-Y revolution per second and three interpolated leg channels. Both clips are available through the immutable `referenceMoves` catalogue, which the lab uses for move selection. Sampling is stateless; the same input time always produces the same world transforms. The graph and constraints are separate from motion data and rendering. Other rig definitions can use the same solver and matrix format with their own joint and marker identifiers.
+The reference Headspin has an asymmetric profile pose fitted to the original Akrobatis pictogram: a tilted torso, a counter-tilted neck that keeps the head vertical, an outward folded left leg, a nearly straight right leg and opposed arm bends. One 360° world-Y rotation per 1.2 seconds and a fixed crown contact at the origin drive the movement. IK translates its locked articulated pose to maintain that contact. The 1990 reference uses a straight right support arm, flat right palm fixed at the origin, one world-Y revolution per second and three interpolated leg channels. The Flare reference uses 33 keyframes over 1.6 seconds, a full circular pelvis and leg sweep, and alternating fixed left/right palm contacts with overlapping double-support windows. Independently animated arm channels specify the swing poses; the existing position IK maintains active palm contacts. This is kinematic choreography, not a force or balance simulation. All three clips are available through the immutable `referenceMoves` catalogue, which the lab uses for move selection. Sampling is stateless; the same input time always produces the same world transforms. The graph and constraints are separate from motion data and rendering. Other rig definitions can use the same solver and matrix format with their own joint and marker identifiers.
 
 ## Validation and boundaries
 
