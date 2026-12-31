@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defineMotion, sampleMotion, evaluateMotion, headspin, humanoidRig, axisAngle, multiply, rotate, Y,Z,X,ZERO, length,sub } from '../src/index.ts';
+import { defineMotion, sampleMotion, evaluateMotion, headspin, headspinBall, humanoidRig, axisAngle, multiply, rotate, Y,Z,X,ZERO, length,sub,add,scale,dot } from '../src/index.ts';
 import type { MotionDefinition, Vec3 } from '../src/index.ts';
 const rig=humanoidRig;
 const near=(a:Vec3,b:Vec3,tolerance=1e-8)=>assert.ok(length(sub(a,b))<tolerance,JSON.stringify({a,b}));
@@ -79,26 +79,45 @@ test('Headspin performs a full revolution with invariant skeleton and planted cr
   }
   const last=evaluateMotion(rig,headspin,headspin.duration-1e-8).result;
   for(const j of rig.joints)near(first.joints[j.id].position,last.joints[j.id].position,1e-6);
-  near(evaluateMotion(rig,headspin,-.3).result.markers.palmR,evaluateMotion(rig,headspin,.9).result.markers.palmR);
+  near(evaluateMotion(rig,headspin,-headspin.duration*.25).result.markers.palmR,evaluateMotion(rig,headspin,headspin.duration*.75).result.markers.palmR);
   near(evaluateMotion(rig,headspin,headspin.duration*3).result.markers.palmR,first.markers.palmR);
 });
 
-test('Headspin phase zero follows the original asymmetric pictogram in the front projection',()=>{
-  const pose=evaluateMotion(rig,headspin,0).result;
-  const p=(id:string)=>pose.joints[id].position;
-  assert.ok(p('pelvis')[0]<-.15&&p('pelvis')[1]>.6);
-  // Left thigh rises and the folded shin reaches out almost horizontally.
-  assert.ok(p('kneeL')[1]>p('hipL')[1]+.25);
-  assert.ok(p('ankleL')[0]<p('kneeL')[0]-.3);
-  assert.ok(Math.abs(p('ankleL')[1]-p('kneeL')[1])<.05);
-  // The other leg is nearly straight and extends up and to the right.
-  assert.ok(pose.pose.joints.kneeR.flexion<10);
-  assert.ok(p('kneeR')[0]>p('hipR')[0]&&p('ankleR')[0]>p('kneeR')[0]);
-  assert.ok(p('ankleR')[1]>p('kneeR')[1]+.3);
-  // Opposite bent arms: left hand up-left, right hand out to the right.
-  assert.ok(p('elbowL')[0]<p('shoulderL')[0]-.2);
-  assert.ok(p('handL')[0]<p('elbowL')[0]&&p('handL')[1]>p('elbowL')[1]+.15);
-  assert.ok(p('elbowR')[0]>p('shoulderR')[0]+.1&&p('elbowR')[1]>p('shoulderR')[1]+.13);
-  assert.ok(p('handR')[0]>p('elbowR')[0]+.15);
-  assert.ok(Math.abs(p('handR')[1]-p('elbowR')[1])<.08);
+test('Headspin matches the reference with a vertical trunk, wide bent knees and lifted bent arms',()=>{
+  const p=evaluateMotion(rig,headspin,0).result;
+  assert.ok(Math.abs(p.joints.pelvis.position[0])<1e-8);
+  assert.ok(Math.abs(p.joints.pelvis.position[2])<1e-8);
+  assert.ok(p.joints.pelvis.position[1]>.6);
+  assert.ok(length(sub(p.joints.kneeL.position,p.joints.kneeR.position))>.65);
+  for(const side of ['L','R']){
+    assert.ok(p.pose.joints['knee'+side].flexion>70);
+    assert.ok(p.pose.joints['elbow'+side].flexion>70);
+    assert.ok(p.joints['ankle'+side].position[1]>p.joints['knee'+side].position[1]+.2);
+    assert.ok(p.markers['palm'+side][1]>.04);
+    assert.ok(p.markers['fingertips'+side][1]>0);
+  }
+});
+
+test('Headspin Ball keeps its compact shin-held pose and crown pivot through the faster loop',()=>{
+  const first=evaluateMotion(rig,headspinBall,0).result;
+  assert.ok(headspinBall.duration<headspin.duration);
+  for(let i=0;i<=32;i++){
+    const t=headspinBall.duration*i/32,frame=evaluateMotion(rig,headspinBall,t),p=frame.result;
+    assert.ok(frame.ik?.converged);
+    near(p.markers.crown,ZERO);
+    near(p.markers.headCenter,[0,.125,0]);
+    assert.equal(p.adjustments.length,0);
+    for(const side of ['L','R']){
+      assert.ok(p.pose.joints['hip'+side].flexion>110);
+      assert.ok(p.pose.joints['knee'+side].flexion>100);
+      const knee=p.joints['knee'+side].position,ankle=p.joints['ankle'+side].position;
+      const shin=add(knee,scale(sub(ankle,knee),.42));
+      const v=sub(p.markers['palm'+side],shin);
+      assert.ok(Math.abs(length(v)-.055)<.001);
+      assert.ok(dot(rotate(p.joints['hand'+side].rotation,Z),scale(v,-1))>.045);
+    }
+    const yaw=axisAngle(Y,360*i/32);
+    for(const j of rig.joints)near(p.joints[j.id].position,rotate(yaw,first.joints[j.id].position));
+    assert.ok(Object.values(p.markers).every(v=>v[1]>=-1e-8));
+  }
 });
